@@ -1,6 +1,9 @@
 {
   "title": "Olsen Nathaniel Cafino — Software Engineer",
   "description": "Software Engineer building modern full-stack web, mobile, and applied AI solutions.",
+  "icons": {
+    "icon": "/olsen-halfbody-icon.png"
+  },
   "robots": {
     "index": true
   },
