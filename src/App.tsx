@@ -292,7 +292,9 @@ export default function App() {
                 <img
                   src={PROFILE.portraitUrl}
                   alt="Olsen Nathaniel Cafino — Software Engineer"
-                  className="relative z-10 h-full w-full object-contain object-bottom select-none"
+                  decoding="async"
+                  fetchPriority="high"
+                  className="portrait-hq relative z-10 h-full w-full object-contain object-bottom select-none"
                 />
               </div>
             </aside>
