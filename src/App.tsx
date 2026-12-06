@@ -130,20 +130,20 @@ export default function App() {
   const exploringCount = TECH_STACK.filter((t) => t.status === 'Exploring').length;
 
   return (
-    <div className="min-h-screen bg-bg-primary text-ink-primary transition-colors duration-150">
+    <div className="min-h-screen overflow-x-clip bg-bg-primary text-ink-primary transition-colors duration-150">
       {/* 1. MINIMAL TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-40 h-16 bg-bg-primary/95 backdrop-blur-xs border-b border-line px-6 lg:px-8">
-        <div className="max-w-[1120px] mx-auto h-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
+      <header className="sticky top-0 z-40 bg-bg-primary/95 backdrop-blur-xs border-b border-line">
+        <div className="max-w-[1120px] mx-auto h-14 sm:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           {/* Left: Monospace Handle */}
           <a
             href="#"
-            className="justify-self-start inline-flex items-center font-mono text-sm font-semibold tracking-tight text-ink-primary"
+            className="shrink-0 whitespace-nowrap justify-self-start inline-flex items-center font-mono text-sm font-semibold tracking-tight text-ink-primary"
           >
             <span>{PROFILE.handle}</span>
           </a>
 
           {/* Center: Clean Text Links */}
-          <nav aria-label="Primary Navigation" className="hidden md:flex justify-self-center items-center gap-6 lg:gap-7">
+          <nav aria-label="Primary Navigation" className="hidden md:flex justify-self-center items-center gap-4 lg:gap-7">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
@@ -156,20 +156,21 @@ export default function App() {
           </nav>
 
           {/* Right: Resume / CV trigger + theme toggle */}
-          <div className="justify-self-end flex items-center gap-1">
+          <div className="shrink-0 justify-self-end flex items-center gap-1">
             <button
               type="button"
               onClick={() => setResumeOpen(true)}
-              className="inline-flex items-center gap-2 h-9 px-3.5 hover:bg-bg-surface font-mono text-xs font-medium text-ink-primary transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3.5 hover:bg-bg-surface font-mono text-xs font-medium text-ink-primary transition-colors cursor-pointer whitespace-nowrap"
             >
-              <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
-              <span>Resume / CV</span>
+              <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span className="min-[380px]:hidden">CV</span>
+              <span className="hidden min-[380px]:inline">Resume / CV</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsDark((prev) => !prev)}
-              className="w-9 h-9 hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-9 shrink-0 hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-colors cursor-pointer"
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDark ? 'Light mode' : 'Dark mode'}
             >
@@ -183,7 +184,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="md:hidden w-9 h-9 border border-line bg-bg-primary hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-colors cursor-pointer"
+              className="md:hidden w-9 h-9 shrink-0 border border-line bg-bg-primary hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-colors cursor-pointer"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileNavOpen}
             >
@@ -193,13 +194,13 @@ export default function App() {
         </div>
 
         {mobileNavOpen && (
-          <div className="md:hidden -mx-6 border-b border-line bg-bg-primary px-6 py-4 space-y-2">
+          <div className="md:hidden border-t border-line bg-bg-primary px-4 sm:px-6 py-3 space-y-1">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileNavOpen(false)}
-                className="block py-2 text-sm text-ink-secondary hover:text-ink-primary border-b border-line last:border-b-0"
+                className="block py-2.5 text-sm text-ink-secondary hover:text-ink-primary border-b border-line last:border-b-0"
               >
                 {link.label}
               </a>
@@ -209,86 +210,15 @@ export default function App() {
       </header>
 
       <main>
-        {/* 2. ASYMMETRIC SPLIT HERO WITH HALF-BODY MONOCHROME PORTRAIT */}
-        <section className="px-6 lg:px-8 py-14 lg:py-16">
-          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-0 items-center">
-            {/* Right Column (7 cols): Intro, CTAs & Redirect Strip */}
-            <div className="hero-content-enter lg:col-span-7 lg:order-2 lg:pl-12 flex flex-col items-start space-y-6">
-              {/* Monochrome Status Pill */}
-              <div className="inline-flex items-center gap-2.5 px-3 py-1.5 border border-line bg-bg-surface">
-                <span className="font-mono text-[11px] tracking-wider uppercase text-ink-secondary">
-                  {PROFILE.status}
-                </span>
-              </div>
-
-              <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-semibold tracking-[-0.04em] leading-[1.05] text-ink-primary">
-                {PROFILE.name}
-              </h1>
-
-              {/* Concise Engineering Overview */}
-              <p className="text-base sm:text-[17px] text-ink-secondary leading-[1.65] max-w-[610px]">
-                {PROFILE.overview}
-              </p>
-
-              {/* Primary & Secondary CTAs */}
-              <div className="pt-1 flex flex-wrap items-center gap-3">
-                <a
-                  href="#projects"
-                  className="inline-flex items-center gap-2 h-11 px-5 bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-medium transition-colors"
-                >
-                  <span>View Projects</span>
-                  <ArrowDownRight className="w-4 h-4" strokeWidth={1.75} />
-                </a>
-
-                <a
-                  href="#contact"
-                  className="inline-flex items-center gap-2 h-11 px-5 bg-bg-primary hover:bg-bg-surface border border-line text-ink-primary text-sm font-medium transition-colors"
-                >
-                  <span>Get in Touch</span>
-                </a>
-
-              </div>
-
-              {/* Quick Social & Redirect Links Row */}
-              <div className="w-full pt-6 border-t border-line flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={`mailto:${PROFILE.email}`}
-                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Email</span>
-                  </a>
-                  <a
-                    href={PROFILE.linkedin}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <LinkedInMark className="w-3.5 h-3.5" />
-                    <span>LinkedIn</span>
-                    <ArrowUpRight className="w-3 h-3 text-ink-muted" />
-                  </a>
-                  <a
-                    href={PROFILE.github}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <GitHubMark className="w-3.5 h-3.5" />
-                    <span>GitHub</span>
-                    <ArrowUpRight className="w-3 h-3 text-ink-muted" />
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Left Column (5 cols): Borderless Half-Body Studio Portrait */}
+        {/* 2. DYNAMIC RESPONSIVE HERO: PORTRAIT FIRST ON PHONE, SPLIT LEFT/RIGHT ON WEB */}
+        <section className="px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:py-12 lg:py-16 border-b border-line">
+          <div className="max-w-[1120px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-7 sm:gap-9 md:gap-8 lg:gap-12 items-center">
+            {/* Portrait First in DOM (Top on Phone, Left 5 cols on Tablet/Web) */}
             <aside
               aria-label="Olsen Nathaniel Cafino Portrait"
-              className="lg:col-span-5 lg:order-1 lg:pr-12"
+              className="md:col-span-5 w-full border-b border-line md:border-b-0"
             >
-              <div className="hero-portrait-enter relative mx-auto w-full max-w-[320px] sm:max-w-[340px] aspect-[4/5] overflow-hidden lg:mx-0">
+              <div className="hero-portrait-enter relative mx-auto md:mx-0 w-[clamp(200px,56vw,260px)] sm:w-[270px] md:w-full md:max-w-[310px] lg:max-w-[345px] aspect-[4/5] overflow-hidden">
                 <img
                   src={PROFILE.portraitUrl}
                   alt="Olsen Nathaniel Cafino — Software Engineer"
@@ -298,11 +228,81 @@ export default function App() {
                 />
               </div>
             </aside>
+
+            {/* Info Below on Phone, Right 7 cols on Tablet/Web */}
+            <div className="hero-content-enter md:col-span-7 flex flex-col items-start space-y-5 sm:space-y-6 min-w-0">
+              {/* Monochrome Status Pill */}
+              <div className="inline-flex items-center gap-2.5 px-2.5 sm:px-3 py-1.5 border border-line bg-bg-surface max-w-full">
+                <span className="font-mono text-[10px] sm:text-[11px] leading-snug tracking-wider uppercase text-ink-secondary">
+                  {PROFILE.status}
+                </span>
+              </div>
+
+              <h1 className="text-[clamp(1.85rem,6.8vw,2.75rem)] md:text-[clamp(2.25rem,3.8vw,3.25rem)] font-semibold tracking-[-0.04em] leading-[1.06] text-ink-primary">
+                {PROFILE.name}
+              </h1>
+
+              {/* Concise Engineering Overview */}
+              <p className="text-[15px] sm:text-[17px] text-ink-secondary leading-[1.65] max-w-[610px]">
+                {PROFILE.overview}
+              </p>
+
+              {/* Primary & Secondary CTAs */}
+              <div className="pt-0.5 w-full sm:w-auto flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <a
+                  href="#projects"
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 h-11 px-4 sm:px-5 bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-medium transition-colors whitespace-nowrap"
+                >
+                  <span>View Projects</span>
+                  <ArrowDownRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                </a>
+
+                <a
+                  href="#contact"
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 h-11 px-4 sm:px-5 bg-bg-primary hover:bg-bg-surface border border-line text-ink-primary text-sm font-medium transition-colors whitespace-nowrap"
+                >
+                  <span>Get in Touch</span>
+                </a>
+              </div>
+
+              {/* Quick Social & Redirect Links Row */}
+              <div className="w-full pt-5 sm:pt-6 border-t border-line flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`mailto:${PROFILE.email}`}
+                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
+                  >
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
+                    <span>Email</span>
+                  </a>
+                  <a
+                    href={PROFILE.linkedin}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
+                  >
+                    <LinkedInMark className="w-3.5 h-3.5 shrink-0" />
+                    <span>LinkedIn</span>
+                    <ArrowUpRight className="w-3 h-3 text-ink-muted shrink-0" />
+                  </a>
+                  <a
+                    href={PROFILE.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
+                  >
+                    <GitHubMark className="w-3.5 h-3.5 shrink-0" />
+                    <span>GitHub</span>
+                    <ArrowUpRight className="w-3 h-3 text-ink-muted shrink-0" />
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
         {/* 3. ABOUT ME */}
-        <section id="about" className="px-6 lg:px-8 py-20 border-b border-line scroll-mt-16">
+        <section id="about" className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16">
           <div className="max-w-[1120px] mx-auto space-y-8 lg:space-y-10">
             <div className="flex items-center justify-between gap-6">
                 <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.03em] text-ink-primary">
@@ -370,7 +370,7 @@ export default function App() {
         {/* 4. FILTERABLE & SEGREGATED TECH STACK SECTION (49 ITEMS) */}
         <section
           id="stack"
-          className="px-6 lg:px-8 py-20 bg-bg-surface border-b border-line scroll-mt-16"
+          className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 bg-bg-surface border-b border-line scroll-mt-16"
         >
           <div className="max-w-[1120px] mx-auto space-y-8">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -456,13 +456,13 @@ export default function App() {
             </div>
 
             {/* Responsive Grid of Compact 1px-Bordered Monochrome Tech Chips */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
               {filteredStack.map((item) => {
                 const isExploring = item.status === 'Exploring';
                 return (
                   <div
                     key={item.id}
-                    className={`bg-bg-primary p-3.5 flex items-center justify-between gap-2.5 transition-colors ${
+                    className={`bg-bg-primary p-3 sm:p-3.5 flex items-center justify-between gap-2 transition-colors ${
                       isExploring
                         ? 'border border-dashed border-ink-muted/80 hover:border-line-strong'
                         : 'border border-line hover:border-line-strong'
@@ -498,7 +498,7 @@ export default function App() {
         </section>
 
         {/* 5. FEATURED PROJECTS (OVALENS, KASABOT, KAWAYAN COLLECTIVE) */}
-        <section id="projects" className="px-6 lg:px-8 py-20 border-b border-line scroll-mt-16">
+        <section id="projects" className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16">
           <div className="max-w-[1120px] mx-auto space-y-8">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div className="space-y-2">
@@ -742,7 +742,7 @@ export default function App() {
         </section>
 
         {/* 6A. EXPERIENCES & EDUCATION TIMELINE */}
-        <section id="experience" className="px-6 lg:px-8 py-20 border-b border-line scroll-mt-16">
+        <section id="experience" className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16">
           <div className="max-w-[1120px] mx-auto space-y-12">
             <div className="space-y-2">
               <div className="font-mono text-xs text-ink-muted uppercase tracking-wider">
@@ -888,7 +888,7 @@ export default function App() {
         {/* 6B. TWO-COLUMN CONTACT, REDIRECT LINKS & PDF CV SECTION */}
         <section
           id="contact"
-          className="px-6 lg:px-8 py-20 bg-bg-surface border-b border-line scroll-mt-16"
+          className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 bg-bg-surface border-b border-line scroll-mt-16"
         >
           <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
             {/* Left Column: Direct Links (Email, LinkedIn, GitHub, GitLab, Resume PDF) */}
@@ -994,15 +994,15 @@ export default function App() {
 
                 {/* Resume in PDF Format (CV) Block */}
                 <div className="p-4 border border-line bg-bg-primary flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 border border-line bg-bg-surface flex items-center justify-center">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 shrink-0 border border-line bg-bg-surface flex items-center justify-center">
                       <FileText className="w-4 h-4 text-ink-primary" />
                     </div>
-                    <div>
-                      <div className="font-mono text-xs font-semibold text-ink-primary">
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-semibold text-ink-primary truncate">
                         Resume / Curriculum Vitae
                       </div>
-                      <div className="font-mono text-[10px] text-ink-muted">
+                      <div className="font-mono text-[10px] text-ink-muted truncate">
                         PDF FORMAT · OLSEN_NATHANIEL_CAFINO_CV.PDF
                       </div>
                     </div>
@@ -1181,7 +1181,7 @@ export default function App() {
       </main>
 
       {/* MINIMAL COLOPHON FOOTER */}
-      <footer className="px-6 lg:px-8 py-8 bg-bg-primary">
+      <footer className="px-4 sm:px-6 lg:px-8 py-8 bg-bg-primary">
         <div className="max-w-[1120px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="font-mono text-xs text-ink-muted">
             © {new Date().getFullYear()} {PROFILE.name}. Built with strict monochrome precision.

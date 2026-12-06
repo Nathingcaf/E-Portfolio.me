@@ -55,19 +55,19 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Drawer Top Bar */}
-        <div className="px-6 py-4 border-b border-line bg-bg-surface flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-xs px-2 py-0.5 border border-line bg-bg-primary text-ink-primary">
+        <div className="px-4 sm:px-6 py-4 border-b border-line bg-bg-surface flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-mono text-xs px-2 py-0.5 border border-line bg-bg-primary text-ink-primary shrink-0">
               {project.code}
             </span>
-            <span className="font-mono text-xs text-ink-muted uppercase">
+            <span className="font-mono text-xs text-ink-muted uppercase truncate">
               CASE STUDY // {project.primaryCategoryLabel}
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 border border-line bg-bg-primary hover:bg-bg-subtle text-ink-primary flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 shrink-0 border border-line bg-bg-primary hover:bg-bg-subtle text-ink-primary flex items-center justify-center transition-colors cursor-pointer"
             aria-label="Close case study"
           >
             <X className="w-4 h-4" />

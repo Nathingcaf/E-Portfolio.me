@@ -37,11 +37,11 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ open, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar with PDF Download & Open Redirect */}
-        <div className="px-6 py-4 border-b border-line bg-bg-surface flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-4 border-b border-line bg-bg-surface flex flex-wrap items-center justify-between gap-3">
           <span className="font-mono text-xs text-ink-muted uppercase">
             RESUME / CV (PDF) // {PROFILE.name.toUpperCase()}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <a
               href={PROFILE.resumePdfUrl}
               download="Olsen_Nathaniel_Cafino_CV.pdf"
