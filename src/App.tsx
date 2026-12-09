@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
-  ArrowUp,
   Award,
   Check,
   Copy,
@@ -14,7 +13,6 @@ import {
   MapPin,
   Menu,
   Moon,
-  Send,
   Sun,
   X,
 } from 'lucide-react';
@@ -26,10 +24,9 @@ import {
   ProjectCategory,
   ProjectItem,
   STACK_CATEGORIES,
-  StackCategory,
   TECH_STACK,
 } from './data/portfolioData';
-import { GitHubMark, GitLabMark, LinkedInMark, TechIcon } from './components/TechIcon';
+import { GitHubMark, LinkedInMark, TechIcon } from './components/TechIcon';
 import { ProjectWireframe } from './components/ProjectWireframe';
 import { CaseStudyModal } from './components/CaseStudyModal';
 import { ResumeModal } from './components/ResumeModal';
@@ -42,26 +39,14 @@ const NAV_LINKS = [
   { label: 'Contact', href: '#contact' },
 ];
 
-type ProficiencyFilter = 'All' | 'Core' | 'Exploring';
-
 export default function App() {
   const [isDark, setIsDark] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [activeStackCategory, setActiveStackCategory] = useState<StackCategory>('All');
-  const [proficiencyFilter, setProficiencyFilter] = useState<ProficiencyFilter>('All');
   const [activeProjectCategory, setActiveProjectCategory] = useState<ProjectCategory>('All');
   const [selectedCaseStudy, setSelectedCaseStudy] = useState<ProjectItem | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
   const copyTimeoutRef = useRef<number | null>(null);
-
-  const [formState, setFormState] = useState({
-    name: '',
-    email: '',
-    scope: 'Full-Stack Application Engineering',
-    message: '',
-  });
-  const [formSubmitted, setFormSubmitted] = useState(false);
 
   useEffect(() => {
     document.title = `${PROFILE.name} — Software Engineer Portfolio`;
@@ -75,14 +60,6 @@ export default function App() {
       root.classList.remove('dark');
     }
   }, [isDark]);
-
-  const filteredStack = TECH_STACK.filter((item) => {
-    const matchesCategory =
-      activeStackCategory === 'All' || item.category === activeStackCategory;
-    const matchesProficiency =
-      proficiencyFilter === 'All' || item.status === proficiencyFilter;
-    return matchesCategory && matchesProficiency;
-  });
 
   const filteredProjects =
     activeProjectCategory === 'All'
@@ -120,14 +97,7 @@ export default function App() {
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formState.name.trim() || !formState.email.trim() || !formState.message.trim()) return;
-    setFormSubmitted(true);
-  };
-
-  const coreCount = TECH_STACK.filter((t) => t.status === 'Core').length;
-  const exploringCount = TECH_STACK.filter((t) => t.status === 'Exploring').length;
+  const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(PROFILE.email)}`;
 
   return (
     <div className="min-h-screen overflow-x-clip bg-bg-primary text-ink-primary transition-colors duration-150">
@@ -155,18 +125,8 @@ export default function App() {
             ))}
           </nav>
 
-          {/* Right: Resume / CV trigger + theme toggle */}
+          {/* Right: Theme toggle + Mobile menu */}
           <div className="shrink-0 justify-self-end flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setResumeOpen(true)}
-              className="inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3.5 hover:bg-bg-surface font-mono text-xs font-medium text-ink-primary transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="min-[380px]:hidden">CV</span>
-              <span className="hidden min-[380px]:inline">Resume / CV</span>
-            </button>
-
             <button
               type="button"
               onClick={() => setIsDark((prev) => !prev)}
@@ -367,132 +327,50 @@ export default function App() {
           </div>
         </section>
 
-        {/* 4. FILTERABLE & SEGREGATED TECH STACK SECTION (49 ITEMS) */}
+        {/* 4. TECH STACK SECTION */}
         <section
           id="stack"
-          className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 bg-bg-surface border-b border-line scroll-mt-16"
+          className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 border-b border-line scroll-mt-16"
         >
-          <div className="max-w-[1120px] mx-auto space-y-8">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="space-y-2">
-                <div className="font-mono text-xs text-ink-muted uppercase tracking-wider">
-                  02 // SEGREGATED TECHNICAL STACK
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-ink-primary">
-                  Languages, frameworks, AI pipelines &amp; developer tooling.
-                </h2>
-              </div>
+          <div className="max-w-[1200px] mx-auto space-y-8 sm:space-y-10">
+            <h2 className="text-center font-sans text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] text-ink-primary">
+              Tech Stack
+            </h2>
 
-              {/* Proficiency Legend & Filter ("Core" vs "Exploring" instead of "Studying") */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    { key: 'All', label: `All (${TECH_STACK.length})` },
-                    { key: 'Core', label: `Core Stack (${coreCount})` },
-                    { key: 'Exploring', label: `Exploring (${exploringCount})` },
-                  ] as { key: ProficiencyFilter; label: string }[]
-                ).map((tab) => {
-                  const active = proficiencyFilter === tab.key;
+            <div className="border border-line rounded-3xl p-5 sm:p-8 lg:p-10">
+              {/* Equal-Width Category Blocks with Centered Bottom Row */}
+              <div className="flex flex-wrap justify-center gap-x-8 gap-y-10">
+                {STACK_CATEGORIES.filter((category) => category !== 'All').map((category) => {
+                  const items = TECH_STACK.filter((item) => item.category === category);
                   return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onClick={() => setProficiencyFilter(tab.key)}
-                      className={`h-8 px-3 font-mono text-[11px] border transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-cta-bg text-cta-text border-line-strong'
-                          : 'bg-bg-primary text-ink-secondary border-line hover:text-ink-primary'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Domain Segregation Filter Pills */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line">
-              <div
-                role="tablist"
-                aria-label="Filter tech stack by domain"
-                className="flex flex-wrap items-center gap-2"
-              >
-                {STACK_CATEGORIES.map((category) => {
-                  const isActive = activeStackCategory === category;
-                  const count =
-                    category === 'All'
-                      ? TECH_STACK.length
-                      : TECH_STACK.filter((t) => t.category === category).length;
-
-                  return (
-                    <button
+                    <div
                       key={category}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActiveStackCategory(category)}
-                      className={`inline-flex items-center gap-2 h-9 px-3.5 font-mono text-xs border transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-cta-bg text-cta-text border-line-strong'
-                          : 'bg-bg-primary text-ink-secondary border-line hover:text-ink-primary hover:bg-bg-subtle'
-                      }`}
+                      className="w-full md:w-[calc(50%-1rem)] lg:w-[calc((100%-4rem)/3)] space-y-3.5"
                     >
-                      <span>{category}</span>
-                      <span className={`text-[10px] ${isActive ? 'opacity-80' : 'text-ink-muted'}`}>
-                        [{count}]
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      <h3 className="font-sans text-sm font-semibold tracking-tight text-ink-primary">
+                        {category}
+                      </h3>
 
-              <div className="font-mono text-[11px] text-ink-muted shrink-0">
-                <span className="px-1.5 py-0.5 border border-dashed border-ink-muted text-ink-secondary mr-1.5">
-                  EXPLORING
-                </span>
-                = Actively Deepening
-              </div>
-            </div>
-
-            {/* Responsive Grid of Compact 1px-Bordered Monochrome Tech Chips */}
-            <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-              {filteredStack.map((item) => {
-                const isExploring = item.status === 'Exploring';
-                return (
-                  <div
-                    key={item.id}
-                    className={`bg-bg-primary p-3 sm:p-3.5 flex items-center justify-between gap-2 transition-colors ${
-                      isExploring
-                        ? 'border border-dashed border-ink-muted/80 hover:border-line-strong'
-                        : 'border border-line hover:border-line-strong'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 shrink-0 border border-line bg-bg-surface flex items-center justify-center text-ink-primary">
-                        <TechIcon icon={item.icon} className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-mono text-xs font-medium text-ink-primary truncate">
-                          {item.name}
-                        </div>
-                        <div className="font-mono text-[10px] text-ink-muted truncate">
-                          {item.context}
-                        </div>
+                      <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2">
+                        {items.map((item) => (
+                          <div
+                            key={item.id}
+                            title={item.name}
+                            className="group min-h-[44px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-bg-primary transition-all duration-200 ease-out hover:-translate-y-1 hover:scale-[1.03] hover:shadow-md dark:hover:shadow-black/40 cursor-default select-none min-w-0"
+                          >
+                            <span className="inline-flex shrink-0 transition-transform duration-200 ease-out group-hover:scale-115 group-hover:-rotate-6">
+                              <TechIcon icon={item.icon} colored className="w-3.5 h-3.5 shrink-0" />
+                            </span>
+                            <span className="font-sans text-[11px] font-medium leading-[1.15] tracking-[-0.015em] text-ink-primary break-words transition-transform duration-200 ease-out group-hover:translate-x-0.5">
+                              {item.name}
+                            </span>
+                          </div>
+                        ))}
                       </div>
                     </div>
-
-                    {isExploring && (
-                      <span
-                        title="Currently exploring and actively advancing proficiency"
-                        className="shrink-0 font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 border border-dashed border-ink-muted bg-bg-surface text-ink-secondary"
-                      >
-                        Exploring
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
@@ -885,47 +763,54 @@ export default function App() {
           </div>
         </section>
 
-        {/* 6B. TWO-COLUMN CONTACT, REDIRECT LINKS & PDF CV SECTION */}
+        {/* 6B. CONTACT, PROFILES & PDF CV SECTION */}
         <section
           id="contact"
           className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 bg-bg-surface border-b border-line scroll-mt-16"
         >
-          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
-            {/* Left Column: Direct Links (Email, LinkedIn, GitHub, GitLab, Resume PDF) */}
-            <div className="lg:col-span-5 flex flex-col justify-between space-y-8">
+          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* Left Column: Direct Gmail Redirect & Copy */}
+            <div className="lg:col-span-6 space-y-6">
               <div className="space-y-4">
-                <div className="font-mono text-xs text-ink-muted uppercase tracking-wider">
-                  05 // CONNECT, PROFILES &amp; CV
-                </div>
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-ink-primary">
                   Let&apos;s build practical software together.
                 </h2>
                 <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                  Open to software engineering roles, internships, full-stack collaborations, and
-                  applied AI projects. Reach out directly via email or inspect my repositories and
-                  PDF curriculum vitae below.
+                  Open to software engineering roles, OJT/internships, full-stack collaborations,
+                  and applied AI projects. Reach out directly via Gmail below.
                 </p>
               </div>
 
-              <div className="space-y-4">
-                {/* One-Click Copy Email + Direct Mailto Redirect */}
-                <div className="space-y-2">
-                  <div className="font-mono text-[11px] text-ink-muted uppercase">
-                    ELECTRONIC MAIL (COPY OR REDIRECT)
-                  </div>
-                  <div className="flex items-stretch border border-line bg-bg-primary">
+              <div className="space-y-2.5">
+                <div className="font-mono text-[11px] text-ink-muted uppercase">
+                  DIRECT GMAIL COMPOSE
+                </div>
+                <div className="flex flex-col sm:flex-row items-stretch border border-line bg-bg-primary">
+                  <a
+                    href={gmailComposeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 px-3.5 py-3 font-mono text-xs text-ink-primary hover:underline truncate inline-flex items-center gap-2"
+                    title="Open Gmail compose"
+                  >
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{PROFILE.email}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted shrink-0 ml-auto" />
+                  </a>
+                  <div className="flex border-t sm:border-t-0 sm:border-l border-line shrink-0">
                     <a
-                      href={`mailto:${PROFILE.email}`}
-                      className="flex-1 px-3.5 py-3 font-mono text-xs text-ink-primary hover:underline truncate inline-flex items-center gap-2"
-                      title="Click to open email client"
+                      href={gmailComposeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 sm:flex-initial justify-center px-4 py-2.5 sm:py-0 bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     >
-                      <Mail className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{PROFILE.email}</span>
+                      <span>Open Gmail</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
                     </a>
                     <button
                       type="button"
                       onClick={handleCopyEmail}
-                      className="px-4 border-l border-line bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0"
+                      className="px-4 py-2.5 sm:py-0 border-l border-line bg-bg-primary hover:bg-bg-subtle text-ink-primary font-mono text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       {emailCopied ? (
                         <>
@@ -941,239 +826,48 @@ export default function App() {
                     </button>
                   </div>
                 </div>
-
-                {/* Monochrome Redirect Grid: LinkedIn, GitHub, GitLab */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <a
-                    href={`mailto:${PROFILE.email}`}
-                    className="px-3.5 py-3 border border-line bg-bg-primary hover:bg-bg-subtle flex items-center justify-between font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Mail className="w-4 h-4" />
-                      <span>Email</span>
-                    </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
-                  </a>
-                  <a
-                    href={PROFILE.linkedin}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3.5 py-3 border border-line bg-bg-primary hover:bg-bg-subtle flex items-center justify-between font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <LinkedInMark className="w-4 h-4" />
-                      <span>LinkedIn</span>
-                    </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
-                  </a>
-                  <a
-                    href={PROFILE.github}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3.5 py-3 border border-line bg-bg-primary hover:bg-bg-subtle flex items-center justify-between font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <GitHubMark className="w-4 h-4" />
-                      <span>GitHub</span>
-                    </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
-                  </a>
-                  <a
-                    href={PROFILE.gitlab}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3.5 py-3 border border-line bg-bg-primary hover:bg-bg-subtle flex items-center justify-between font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <GitLabMark className="w-4 h-4" />
-                      <span>GitLab</span>
-                    </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
-                  </a>
-                </div>
-
-                {/* Resume in PDF Format (CV) Block */}
-                <div className="p-4 border border-line bg-bg-primary flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 shrink-0 border border-line bg-bg-surface flex items-center justify-center">
-                      <FileText className="w-4 h-4 text-ink-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="font-mono text-xs font-semibold text-ink-primary truncate">
-                        Resume / Curriculum Vitae
-                      </div>
-                      <div className="font-mono text-[10px] text-ink-muted truncate">
-                        PDF FORMAT · OLSEN_NATHANIEL_CAFINO_CV.PDF
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setResumeOpen(true)}
-                      className="px-3 py-1.5 border border-line bg-bg-surface hover:bg-bg-subtle font-mono text-xs text-ink-primary transition-colors cursor-pointer"
-                    >
-                      Preview
-                    </button>
-                    <a
-                      href={PROFILE.resumePdfUrl}
-                      download="Olsen_Nathaniel_Cafino_CV.pdf"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs transition-colors"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>PDF</span>
-                    </a>
-                  </div>
-                </div>
               </div>
             </div>
 
-            {/* Right Column: Clean Black-and-White Contact Form */}
-            <div className="lg:col-span-7">
-              <div className="border border-line bg-bg-primary p-6 sm:p-8">
-                {formSubmitted ? (
-                  <div className="py-10 space-y-4 text-center">
-                    <div className="w-10 h-10 mx-auto border border-line-strong bg-bg-surface flex items-center justify-center">
-                      <Check className="w-5 h-5 text-ink-primary" />
+            {/* Right Column: Resume PDF */}
+            <div className="lg:col-span-6 space-y-4 lg:self-end">
+              <div className="font-mono text-[11px] text-ink-muted uppercase">
+                CURRICULUM VITAE
+              </div>
+
+              {/* Resume in PDF Format (CV) Block */}
+              <div className="p-4 border border-line bg-bg-primary flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 shrink-0 border border-line bg-bg-surface flex items-center justify-center">
+                    <FileText className="w-4 h-4 text-ink-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-mono text-xs font-semibold text-ink-primary truncate">
+                      Resume / Curriculum Vitae
                     </div>
-                    <div className="font-mono text-xs text-ink-muted uppercase">
-                      MESSAGE LOGGED // 200 OK
-                    </div>
-                    <h3 className="text-xl font-semibold text-ink-primary">
-                      Thank you for reaching out, {formState.name}.
-                    </h3>
-                    <p className="text-sm text-ink-secondary max-w-md mx-auto">
-                      Your inquiry regarding{' '}
-                      <span className="font-mono text-xs text-ink-primary">{formState.scope}</span>{' '}
-                      has been noted. I will get back to you shortly.
-                    </p>
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFormSubmitted(false);
-                          setFormState({
-                            name: '',
-                            email: '',
-                            scope: 'Full-Stack Application Engineering',
-                            message: '',
-                          });
-                        }}
-                        className="px-4 py-2 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors cursor-pointer"
-                      >
-                        Send Another Message
-                      </button>
+                    <div className="font-mono text-[10px] text-ink-muted truncate">
+                      PDF FORMAT · OLSEN_NATHANIEL_CAFINO_CV.PDF
                     </div>
                   </div>
-                ) : (
-                  <form onSubmit={handleFormSubmit} className="space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <label
-                          htmlFor="contact-name"
-                          className="block font-mono text-xs text-ink-secondary uppercase"
-                        >
-                          Name *
-                        </label>
-                        <input
-                          id="contact-name"
-                          type="text"
-                          required
-                          value={formState.name}
-                          onChange={(e) =>
-                            setFormState((prev) => ({ ...prev, name: e.target.value }))
-                          }
-                          placeholder="Your name"
-                          className="w-full h-10 px-3 bg-bg-surface border border-line focus:border-line-strong focus:outline-none text-sm text-ink-primary placeholder:text-ink-muted"
-                        />
-                      </div>
+                </div>
 
-                      <div className="space-y-2">
-                        <label
-                          htmlFor="contact-email"
-                          className="block font-mono text-xs text-ink-secondary uppercase"
-                        >
-                          Email Address *
-                        </label>
-                        <input
-                          id="contact-email"
-                          type="email"
-                          required
-                          value={formState.email}
-                          onChange={(e) =>
-                            setFormState((prev) => ({ ...prev, email: e.target.value }))
-                          }
-                          placeholder="you@domain.com"
-                          className="w-full h-10 px-3 bg-bg-surface border border-line focus:border-line-strong focus:outline-none text-sm text-ink-primary placeholder:text-ink-muted"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="contact-scope"
-                        className="block font-mono text-xs text-ink-secondary uppercase"
-                      >
-                        Inquiry Topic
-                      </label>
-                      <select
-                        id="contact-scope"
-                        value={formState.scope}
-                        onChange={(e) =>
-                          setFormState((prev) => ({ ...prev, scope: e.target.value }))
-                        }
-                        className="w-full h-10 px-3 bg-bg-surface border border-line focus:border-line-strong focus:outline-none text-sm text-ink-primary"
-                      >
-                        <option value="Full-Stack Application Engineering">
-                          Full-Stack Application Engineering
-                        </option>
-                        <option value="Applied AI & Computer Vision Solution">
-                          Applied AI &amp; Computer Vision Solution
-                        </option>
-                        <option value="Software Engineering Role / Internship">
-                          Software Engineering Role / Internship
-                        </option>
-                        <option value="Project Collaboration (DevIn / OvaLens)">
-                          Project Collaboration (DevIn / OvaLens)
-                        </option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="contact-message"
-                        className="block font-mono text-xs text-ink-secondary uppercase"
-                      >
-                        Message *
-                      </label>
-                      <textarea
-                        id="contact-message"
-                        rows={4}
-                        required
-                        value={formState.message}
-                        onChange={(e) =>
-                          setFormState((prev) => ({ ...prev, message: e.target.value }))
-                        }
-                        placeholder="Tell me about the real-world problem, role, or project you have in mind..."
-                        className="w-full p-3 bg-bg-surface border border-line focus:border-line-strong focus:outline-none text-sm text-ink-primary placeholder:text-ink-muted resize-y"
-                      />
-                    </div>
-
-                    <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <span className="font-mono text-[11px] text-ink-muted">
-                        CEBU · NEGROS ORIENTAL · UTC+8
-                      </span>
-                      <button
-                        type="submit"
-                        className="inline-flex items-center justify-center gap-2 h-11 px-6 bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-medium transition-colors cursor-pointer"
-                      >
-                        <span>Send Message</span>
-                        <Send className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </form>
-                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setResumeOpen(true)}
+                    className="px-3 py-1.5 border border-line bg-bg-surface hover:bg-bg-subtle font-mono text-xs text-ink-primary transition-colors cursor-pointer"
+                  >
+                    Preview
+                  </button>
+                  <a
+                    href={PROFILE.resumePdfUrl}
+                    download="Olsen_Nathaniel_Cafino_CV.pdf"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>PDF</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -1182,22 +876,9 @@ export default function App() {
 
       {/* MINIMAL COLOPHON FOOTER */}
       <footer className="px-4 sm:px-6 lg:px-8 py-8 bg-bg-primary">
-        <div className="max-w-[1120px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="max-w-[1120px] mx-auto text-center">
           <div className="font-mono text-xs text-ink-muted">
-            © {new Date().getFullYear()} {PROFILE.name}. Built with strict monochrome precision.
-          </div>
-
-          <div className="flex items-center gap-6">
-            <span className="font-mono text-[11px] text-ink-muted hidden sm:inline">
-              CEBU &amp; NEGROS ORIENTAL · FOUNDATION UNIVERSITY BSIT
-            </span>
-            <a
-              href="#"
-              className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary hover:text-ink-primary transition-colors"
-            >
-              <span>Top</span>
-              <ArrowUp className="w-3.5 h-3.5" />
-            </a>
+            © {new Date().getFullYear()} {PROFILE.name}
           </div>
         </div>
       </footer>

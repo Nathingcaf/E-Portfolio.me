@@ -54,10 +54,68 @@ export type TechIconKey =
 interface TechIconProps {
   icon: TechIconKey;
   className?: string;
+  colored?: boolean;
 }
 
-export const TechIcon: React.FC<TechIconProps> = ({ icon, className = 'w-4 h-4' }) => {
-  switch (icon) {
+const TECH_ICON_COLORS: Record<TechIconKey, string> = {
+  html: '#E34F26',
+  css: '#1572B6',
+  javascript: '#EAB308',
+  bootstrap: '#7952B3',
+  jquery: '#0769AD',
+  ajax: '#0EA5E9',
+  tailwind: '#06B6D4',
+  react: '#06B6D4',
+  reactnative: '#38BDF8',
+  typescript: '#3178C6',
+  nextjs: 'currentColor',
+  expo: 'currentColor',
+  vite: '#8B5CF6',
+  nodejs: '#22C55E',
+  python: '#3776AB',
+  php: '#777BB4',
+  codeigniter: '#EF4444',
+  java: '#F97316',
+  kotlin: '#7F52FF',
+  cpp: '#00599C',
+  fastapi: '#059669',
+  oauth: '#0284C7',
+  jwt: '#D946EF',
+  firebase: '#F59E0B',
+  postgresql: '#3B82F6',
+  mysql: '#00758F',
+  sqlite: '#0EA5E9',
+  docker: '#2496ED',
+  vercel: 'currentColor',
+  pytorch: '#EE4C2C',
+  tensorflow: '#FF6F00',
+  yolov8: '#0EA5E9',
+  pandas: '#6366F1',
+  numpy: '#0284C7',
+  opencv: '#10B981',
+  git: '#F05032',
+  github: 'currentColor',
+  vscode: '#007ACC',
+  intellij: '#EC4899',
+  pycharm: '#22C55E',
+  postman: '#FF6C37',
+  bruno: '#F59E0B',
+  codex: 'currentColor',
+  antigravity: '#6366F1',
+  figma: '#F24E1E',
+  unity: '#64748B',
+  blender: '#F5792A',
+  discord: '#5865F2',
+  trello: '#0052CC',
+};
+
+export const TechIcon: React.FC<TechIconProps> = ({
+  icon,
+  className = 'w-4 h-4',
+  colored = false,
+}) => {
+  const renderSvg = () => {
+    switch (icon) {
     case 'html':
       return (
         <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
@@ -449,7 +507,16 @@ export const TechIcon: React.FC<TechIconProps> = ({ icon, className = 'w-4 h-4' 
           <rect x="13.2" y="6.8" width="4" height="6" rx="0.8" stroke="currentColor" strokeWidth="1.5" />
         </svg>
       );
-  }
+    }
+  };
+
+  if (!colored) return renderSvg();
+
+  return (
+    <span className="inline-flex shrink-0" style={{ color: TECH_ICON_COLORS[icon] }}>
+      {renderSvg()}
+    </span>
+  );
 };
 
 export const GitHubMark: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (

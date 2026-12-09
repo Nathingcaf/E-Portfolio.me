@@ -102,7 +102,7 @@ export const PROFILE = {
   honors: ['President Awardee (2023–2024)', "Dean's Awardee (2024–Current)"],
   portraitUrl: '/images/olsen-halfbody.png',
   resumePdfUrl: '/Olsen_Nathaniel_Cafino_CV.pdf',
-  email: 'olsencafino.dev@gmail.com',
+  email: 'olsennathaniel456@gmail.com',
   github: 'https://github.com/',
   gitlab: 'https://gitlab.com/',
   linkedin: 'https://www.linkedin.com/',
@@ -161,7 +161,7 @@ export const TECH_STACK: TechStackItem[] = [
   { id: 'numpy', name: 'NumPy', icon: 'numpy', category: 'AI & Machine Learning', context: 'Tensor Math', status: 'Core' },
   { id: 'tensorflow', name: 'TensorFlow', icon: 'tensorflow', category: 'AI & Machine Learning', context: 'ML Pipelines', status: 'Exploring' },
 
-  // 5. Developer, Design & Workflow Tools (14)
+  // 5. Developer, Design & Workflow Tools (12)
   { id: 'git', name: 'Git', icon: 'git', category: 'Developer Tools', context: 'Version Control', status: 'Core' },
   { id: 'github', name: 'GitHub', icon: 'github', category: 'Developer Tools', context: 'Repos & Collaboration', status: 'Core' },
   { id: 'vscode', name: 'VS Code', icon: 'vscode', category: 'Developer Tools', context: 'Primary Code Editor', status: 'Core' },
@@ -169,12 +169,10 @@ export const TECH_STACK: TechStackItem[] = [
   { id: 'pycharm', name: 'PyCharm', icon: 'pycharm', category: 'Developer Tools', context: 'Python & AI IDE', status: 'Core' },
   { id: 'postman', name: 'Postman', icon: 'postman', category: 'Developer Tools', context: 'API Testing', status: 'Core' },
   { id: 'bruno', name: 'Bruno', icon: 'bruno', category: 'Developer Tools', context: 'Git-Friendly API Client', status: 'Core' },
-  { id: 'codex', name: 'Codex', icon: 'codex', category: 'Developer Tools', context: 'AI Coding Agent', status: 'Core' },
   { id: 'antigravity', name: 'Antigravity', icon: 'antigravity', category: 'Developer Tools', context: 'Agentic IDE', status: 'Core' },
   { id: 'figma', name: 'Figma', icon: 'figma', category: 'Developer Tools', context: 'UI/UX & Prototyping', status: 'Core' },
   { id: 'unity', name: 'Unity', icon: 'unity', category: 'Developer Tools', context: '3D & Interactive Engine', status: 'Core' },
   { id: 'blender', name: 'Blender', icon: 'blender', category: 'Developer Tools', context: '3D Modeling & Assets', status: 'Core' },
-  { id: 'discord', name: 'Discord', icon: 'discord', category: 'Developer Tools', context: 'Dev Comms & Bots', status: 'Core' },
   { id: 'trello', name: 'Trello', icon: 'trello', category: 'Developer Tools', context: 'Sprint Boards', status: 'Core' },
 ];
 
