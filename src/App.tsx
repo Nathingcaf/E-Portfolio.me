@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -20,30 +20,29 @@ import {
   EXPERIENCE,
   PROFILE,
   PROJECTS,
-  PROJECT_CATEGORIES,
-  ProjectCategory,
-  ProjectItem,
   STACK_CATEGORIES,
   TECH_STACK,
 } from './data/portfolioData';
 import { GitHubMark, LinkedInMark, TechIcon } from './components/TechIcon';
-import { ProjectWireframe } from './components/ProjectWireframe';
-import { CaseStudyModal } from './components/CaseStudyModal';
+import { PROJECT_THEMES, ProjectWorkbench } from './components/ProjectWorkbench';
 import { ResumeModal } from './components/ResumeModal';
 
 const NAV_LINKS = [
-  { label: 'About', href: '#about' },
-  { label: 'Stack', href: '#stack' },
-  { label: 'Projects', href: '#projects' },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Contact', href: '#contact' },
-];
+  { id: 'about', label: 'About', href: '#about' },
+  { id: 'stack', label: 'Stack', href: '#stack' },
+  { id: 'projects', label: 'Projects', href: '#projects' },
+  { id: 'experience', label: 'Experience', href: '#experience' },
+  { id: 'contact', label: 'Contact', href: '#contact' },
+] as const;
+
+type SectionId = 'hero' | (typeof NAV_LINKS)[number]['id'];
 
 export default function App() {
   const [isDark, setIsDark] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [activeProjectCategory, setActiveProjectCategory] = useState<ProjectCategory>('All');
-  const [selectedCaseStudy, setSelectedCaseStudy] = useState<ProjectItem | null>(null);
+  const [activeSection, setActiveSection] = useState<SectionId>('hero');
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(PROJECTS[0]?.id ?? 'ovalens');
   const [resumeOpen, setResumeOpen] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
   const copyTimeoutRef = useRef<number | null>(null);
@@ -61,10 +60,44 @@ export default function App() {
     }
   }, [isDark]);
 
-  const filteredProjects =
-    activeProjectCategory === 'All'
-      ? PROJECTS
-      : PROJECTS.filter((project) => project.categories.includes(activeProjectCategory));
+  useEffect(() => {
+    const updateActiveSection = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(
+        scrollable > 0 ? Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100)) : 0
+      );
+
+      if (window.scrollY < 140) {
+        setActiveSection('hero');
+        return;
+      }
+
+      if (
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24
+      ) {
+        setActiveSection('contact');
+        return;
+      }
+
+      let current: SectionId = 'hero';
+      for (const link of NAV_LINKS) {
+        const el = document.getElementById(link.id);
+        if (el && el.getBoundingClientRect().top <= 130) {
+          current = link.id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -87,22 +120,12 @@ export default function App() {
     }
   };
 
-  const handleProjectCardKeyDown = (
-    e: React.KeyboardEvent<HTMLDivElement>,
-    project: ProjectItem
-  ) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      setSelectedCaseStudy(project);
-    }
-  };
-
   const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(PROFILE.email)}`;
 
   return (
     <div className="min-h-screen overflow-x-clip bg-bg-primary text-ink-primary transition-colors duration-150">
       {/* 1. MINIMAL TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-40 bg-bg-primary/95 backdrop-blur-xs border-b border-line">
+      <header className="sticky top-0 z-40 relative bg-bg-primary/95 backdrop-blur-xs border-b border-line">
         <div className="max-w-[1120px] mx-auto h-14 sm:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           {/* Left: Monospace Handle */}
           <a
@@ -112,17 +135,31 @@ export default function App() {
             <span>{PROFILE.handle}</span>
           </a>
 
-          {/* Center: Clean Text Links */}
+          {/* Center: Clean Text Links with Active Indicator */}
           <nav aria-label="Primary Navigation" className="hidden md:flex justify-self-center items-center gap-4 lg:gap-7">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="text-sm text-ink-secondary hover:text-ink-primary transition-colors py-1"
-              >
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActive ? 'location' : undefined}
+                  className={`relative text-sm transition-colors py-1 ${
+                    isActive
+                      ? 'text-ink-primary font-medium'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  {link.label}
+                  {isActive && (
+                    <span
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] bg-ink-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+                </a>
+              );
+            })}
           </nav>
 
           {/* Right: Theme toggle + Mobile menu */}
@@ -155,18 +192,37 @@ export default function App() {
 
         {mobileNavOpen && (
           <div className="md:hidden border-t border-line bg-bg-primary px-4 sm:px-6 py-3 space-y-1">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileNavOpen(false)}
-                className="block py-2.5 text-sm text-ink-secondary hover:text-ink-primary border-b border-line last:border-b-0"
-              >
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-current={isActive ? 'location' : undefined}
+                  className={`flex items-center justify-between py-2.5 text-sm border-b border-line last:border-b-0 ${
+                    isActive
+                      ? 'text-ink-primary font-medium'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  <span>{link.label}</span>
+                  {isActive && (
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                      Active
+                    </span>
+                  )}
+                </a>
+              );
+            })}
           </div>
         )}
+        {/* Complementary Scroll Progress Hairline */}
+        <div
+          className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] bg-ink-primary/80 transition-[width] duration-75"
+          style={{ width: `${scrollProgress}%` }}
+          aria-hidden="true"
+        />
       </header>
 
       <main>
@@ -229,13 +285,6 @@ export default function App() {
               <div className="w-full pt-5 sm:pt-6 border-t border-line flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <a
-                    href={`mailto:${PROFILE.email}`}
-                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <Mail className="w-3.5 h-3.5 shrink-0" />
-                    <span>Email</span>
-                  </a>
-                  <a
                     href={PROFILE.linkedin}
                     target="_blank"
                     rel="noreferrer"
@@ -289,8 +338,8 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-[1.15fr_0.85fr] gap-3">
-                <article className="sm:col-span-2 border border-line border-l-2 border-l-emerald-500 bg-bg-surface/60 p-5 sm:p-6 space-y-4">
+              <div className="lg:col-span-7 grid grid-cols-1 gap-3">
+                <article className="border border-line border-l-2 border-l-emerald-500 bg-bg-surface/60 p-5 sm:p-6 space-y-4">
                   <div className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">Current Status</div>
                   <div className="space-y-2">
                     <div className="flex items-center gap-2.5 text-base font-medium tracking-tight text-ink-primary">
@@ -312,16 +361,6 @@ export default function App() {
                     <li><span className="text-ink-muted">03 — </span>IoT &amp; Hardware Systems</li>
                   </ol>
                 </article>
-
-                <article className="border border-line bg-bg-primary p-5 sm:p-6 flex flex-col justify-between gap-7">
-                  <div className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">Daily Workflow</div>
-                  <div className="space-y-2">
-                    <h3 className="text-lg font-semibold tracking-[-0.025em] leading-tight text-ink-primary">AI as a Force Multiplier</h3>
-                    <p className="text-sm text-ink-secondary leading-relaxed">
-                      Rapid prototyping and debugging with full hands-on control over architecture and code.
-                    </p>
-                  </div>
-                </article>
               </div>
             </div>
           </div>
@@ -337,285 +376,62 @@ export default function App() {
               Tech Stack
             </h2>
 
-            <div className="border border-line rounded-3xl p-5 sm:p-8 lg:p-10">
-              {/* Equal-Width Category Blocks with Centered Bottom Row */}
-              <div className="flex flex-wrap justify-center gap-x-8 gap-y-10">
-                {STACK_CATEGORIES.filter((category) => category !== 'All').map((category) => {
-                  const items = TECH_STACK.filter((item) => item.category === category);
-                  return (
-                    <div
-                      key={category}
-                      className="w-full md:w-[calc(50%-1rem)] lg:w-[calc((100%-4rem)/3)] space-y-3.5"
-                    >
-                      <h3 className="font-sans text-sm font-semibold tracking-tight text-ink-primary">
-                        {category}
-                      </h3>
+            {/* Equal-Width Category Blocks with Centered Bottom Row */}
+            <div className="flex flex-wrap justify-center gap-x-8 gap-y-10">
+              {STACK_CATEGORIES.filter((category) => category !== 'All').map((category) => {
+                const items = TECH_STACK.filter((item) => item.category === category);
+                return (
+                  <div
+                    key={category}
+                    className="w-full md:w-[calc(50%-1rem)] lg:w-[calc((100%-4rem)/3)] space-y-3.5"
+                  >
+                    <h3 className="font-sans text-sm font-semibold tracking-tight text-ink-primary">
+                      {category}
+                    </h3>
 
-                      <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2">
-                        {items.map((item) => (
-                          <div
-                            key={item.id}
-                            title={item.name}
-                            className="group min-h-[44px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-bg-primary transition-all duration-200 ease-out hover:-translate-y-1 hover:scale-[1.03] hover:shadow-md dark:hover:shadow-black/40 cursor-default select-none min-w-0"
-                          >
-                            <span className="inline-flex shrink-0 transition-transform duration-200 ease-out group-hover:scale-115 group-hover:-rotate-6">
-                              <TechIcon icon={item.icon} colored className="w-3.5 h-3.5 shrink-0" />
-                            </span>
-                            <span className="font-sans text-[11px] font-medium leading-[1.15] tracking-[-0.015em] text-ink-primary break-words transition-transform duration-200 ease-out group-hover:translate-x-0.5">
-                              {item.name}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                    <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2">
+                      {items.map((item) => (
+                        <div
+                          key={item.id}
+                          title={item.name}
+                          className="group min-h-[44px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-bg-primary transition-all duration-200 ease-out hover:-translate-y-1 hover:scale-[1.03] hover:shadow-md dark:hover:shadow-black/40 cursor-default select-none min-w-0"
+                        >
+                          <span className="inline-flex shrink-0 transition-transform duration-200 ease-out group-hover:scale-115 group-hover:-rotate-6">
+                            <TechIcon icon={item.icon} colored className="w-3.5 h-3.5 shrink-0" />
+                          </span>
+                          <span className="font-sans text-[11px] font-medium leading-[1.15] tracking-[-0.015em] text-ink-primary break-words transition-transform duration-200 ease-out group-hover:translate-x-0.5">
+                            {item.name}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* 5. FEATURED PROJECTS (OVALENS, KASABOT, KAWAYAN COLLECTIVE) */}
-        <section id="projects" className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16">
-          <div className="max-w-[1120px] mx-auto space-y-8">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="space-y-2">
-                <div className="font-mono text-xs text-ink-muted uppercase tracking-wider">
-                  03 // FEATURED PROJECTS
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-ink-primary">
-                  Selected systems &amp; product builds.
-                </h2>
-              </div>
-
-              <div
-                role="tablist"
-                aria-label="Filter projects by domain"
-                className="flex flex-wrap items-center gap-2"
-              >
-                {PROJECT_CATEGORIES.map((category) => {
-                  const isActive = activeProjectCategory === category;
-                  return (
-                    <button
-                      key={category}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActiveProjectCategory(category)}
-                      className={`h-9 px-3.5 font-mono text-xs border transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-cta-bg text-cta-text border-line-strong'
-                          : 'bg-bg-primary text-ink-secondary border-line hover:text-ink-primary hover:bg-bg-surface'
-                      }`}
-                    >
-                      {category}
-                    </button>
-                  );
-                })}
-              </div>
+        {/* 5. FEATURED PROJECTS WORKBENCH (OVALENS, KASABOT, KAWAYAN COLLECTIVE) */}
+        <section
+          id="projects"
+          style={{
+            backgroundColor: (PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).sectionBg,
+            backgroundImage: `radial-gradient(ellipse 65% 55% at 15% 15%, ${(PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).glowBg}, transparent 70%)`,
+          }}
+          className="px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-10 lg:min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line scroll-mt-16 transition-colors duration-300"
+        >
+          <div className="max-w-[1200px] w-full mx-auto space-y-4 sm:space-y-5">
+            <div className="space-y-1.5">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink-primary">
+                Selected Works
+              </h2>
+              <p className="font-sans text-sm sm:text-[15px] leading-relaxed text-ink-secondary max-w-3xl">
+                Collaborative builds designed to solve real-world challenges—allowing me to step up, deliver practical impact for our beneficiaries, and grow alongside my team.
+              </p>
             </div>
 
-            {/* 2-Column Project Grid (Flagship OvaLens spans 2 cols when viewing All) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filteredProjects.map((project) => {
-                const isFlagshipWide =
-                  project.featuredFlagship && activeProjectCategory === 'All';
-
-                if (isFlagshipWide) {
-                  return (
-                    <article
-                      key={project.id}
-                      className="md:col-span-2 border border-line bg-bg-primary grid grid-cols-1 lg:grid-cols-12"
-                    >
-                      {/* Left 6 Cols: Images Placeholder Frame */}
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setSelectedCaseStudy(project)}
-                        onKeyDown={(e) => handleProjectCardKeyDown(e, project)}
-                        className="lg:col-span-6 border-b lg:border-b-0 lg:border-r border-line cursor-pointer"
-                        title={`Open ${project.title} Case Study`}
-                        aria-label={`Open ${project.title} Case Study`}
-                      >
-                        <ProjectWireframe
-                          code={project.code}
-                          title={project.title}
-                          imageSlots={project.imageSlots}
-                          tall
-                        />
-                      </div>
-
-                      {/* Right 6 Cols: Details, Tech Stack Placeholder & GitHub Repo */}
-                      <div className="lg:col-span-6 flex flex-col justify-between">
-                        <div className="p-6 space-y-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] text-ink-muted uppercase tracking-wide">
-                              {project.roleTag}
-                            </span>
-                            <span className="font-mono text-[11px] px-2 py-0.5 border border-line bg-bg-surface text-ink-primary">
-                              {project.primaryCategoryLabel}
-                            </span>
-                          </div>
-
-                          <div>
-                            <h3 className="text-2xl font-semibold tracking-tight text-ink-primary">
-                              {project.title}
-                            </h3>
-                            <p className="text-xs font-mono text-ink-muted mt-1">
-                              {project.subtitle}
-                            </p>
-                          </div>
-
-                          {/* Description Placeholder */}
-                          <p className="text-sm text-ink-secondary leading-relaxed border-l-2 border-line pl-3.5">
-                            {project.summary}
-                          </p>
-
-                          {/* TechStack Used Placeholder */}
-                          <div className="space-y-2 pt-1">
-                            <div className="font-mono text-[10px] text-ink-muted uppercase">
-                              TECH STACK USED [PLACEHOLDER]
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {project.techStack.map((tech) => (
-                                <span
-                                  key={tech.name}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-dashed border-ink-muted bg-bg-surface font-mono text-[11px] text-ink-primary"
-                                >
-                                  <TechIcon
-                                    icon={tech.icon}
-                                    className="w-3.5 h-3.5 text-ink-primary"
-                                  />
-                                  <span>{tech.name}</span>
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Card Actions */}
-                        <div className="px-6 py-4 bg-bg-surface border-t border-line flex flex-wrap items-center justify-between gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedCaseStudy(project)}
-                            className="inline-flex items-center gap-2 px-3.5 py-2 bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs font-medium transition-colors cursor-pointer"
-                          >
-                            <span>Case Study Preview</span>
-                            <ArrowUpRight className="w-3.5 h-3.5" />
-                          </button>
-
-                          <a
-                            href={project.githubUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-line bg-bg-primary hover:bg-bg-subtle font-mono text-xs text-ink-primary transition-colors"
-                          >
-                            <GitHubMark className="w-3.5 h-3.5" />
-                            <span>{project.githubLabel}</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
-                          </a>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                }
-
-                return (
-                  <article
-                    key={project.id}
-                    className="border border-line bg-bg-primary flex flex-col justify-between"
-                  >
-                    <div>
-                      {/* Images Placeholder Frame */}
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setSelectedCaseStudy(project)}
-                        onKeyDown={(e) => handleProjectCardKeyDown(e, project)}
-                        className="border-b border-line cursor-pointer"
-                        title={`Open ${project.title} Case Study`}
-                        aria-label={`Open ${project.title} Case Study`}
-                      >
-                        <ProjectWireframe
-                          code={project.code}
-                          title={project.title}
-                          imageSlots={project.imageSlots}
-                        />
-                      </div>
-
-                      <div className="p-6 space-y-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] text-ink-muted uppercase tracking-wide">
-                            {project.roleTag}
-                          </span>
-                          <span className="font-mono text-[11px] px-2 py-0.5 border border-line bg-bg-surface text-ink-secondary">
-                            {project.primaryCategoryLabel}
-                          </span>
-                        </div>
-
-                        <div>
-                          <h3 className="text-xl font-semibold tracking-tight text-ink-primary">
-                            {project.title}
-                          </h3>
-                          <p className="text-xs font-mono text-ink-muted mt-0.5">
-                            {project.subtitle}
-                          </p>
-                        </div>
-
-                        {/* Description Placeholder */}
-                        <p className="text-sm text-ink-secondary leading-relaxed border-l-2 border-line pl-3.5">
-                          {project.summary}
-                        </p>
-
-                        {/* TechStack Used Placeholder */}
-                        <div className="space-y-2 pt-1">
-                          <div className="font-mono text-[10px] text-ink-muted uppercase">
-                            TECH STACK USED [PLACEHOLDER]
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {project.techStack.map((tech) => (
-                              <span
-                                key={tech.name}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-dashed border-ink-muted bg-bg-surface font-mono text-[11px] text-ink-primary"
-                              >
-                                <TechIcon
-                                  icon={tech.icon}
-                                  className="w-3.5 h-3.5 text-ink-primary"
-                                />
-                                <span>{tech.name}</span>
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Action Triggers Footer */}
-                    <div className="px-6 py-4 bg-bg-surface border-t border-line flex flex-wrap items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCaseStudy(project)}
-                        className="inline-flex items-center gap-2 px-3.5 py-2 bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs font-medium transition-colors cursor-pointer"
-                      >
-                        <span>Case Study</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
-
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 border border-line bg-bg-primary hover:bg-bg-subtle font-mono text-xs text-ink-primary transition-colors"
-                      >
-                        <GitHubMark className="w-3.5 h-3.5" />
-                        <span>{project.githubLabel}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
-                      </a>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+            <ProjectWorkbench projects={PROJECTS} onProjectChange={setSelectedProjectId} />
           </div>
         </section>
 
@@ -882,14 +698,6 @@ export default function App() {
           </div>
         </div>
       </footer>
-
-      {/* Case Study Drawer Modal */}
-      <CaseStudyModal
-        project={selectedCaseStudy}
-        onClose={() => setSelectedCaseStudy(null)}
-        onSelectProject={(project) => setSelectedCaseStudy(project)}
-        allProjects={PROJECTS}
-      />
 
       {/* Resume / CV Sheet Modal */}
       <ResumeModal open={resumeOpen} onClose={() => setResumeOpen(false)} />
