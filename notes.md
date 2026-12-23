@@ -17,51 +17,19 @@
 
 **Ovalens**
 
-Placeholders:
-
-* [ ] Description
-* [ ] Images
-* [ ] TechStack Used
-* [ ] Three Sub Tabs ()
-
 **KasaBot**
-
-Placeholders:
-
-* [ ] Description
-* [ ] Images
-* [ ] TechStack Used
-* [ ] Github Repo
 
 **Kawayan Collective**
 
-Placeholders:
-
-* [ ] Description
-* [ ] Images
-* [ ] TechStack Used
-* [ ] Github Repo
-
-**Others**
-
-* [X] Email (logo and redirect)
-* [ ] LinkdIn (logo and redirect) *(icon & button added, URL still placeholder)*
-* [ ] GIthub (" " ") *(icon & button added, URL still placeholder)*
-* [ ] Gitlab (" " ") *(icon & button added, URL still placeholder)*
-* [ ] RESUME IN PDF FORMAT (CV) *(PDF link & modal added, PDF file still has placeholders)*
 
 **Experiences**
 
 * DevIn (Co-Founder & Systems & Product Engineer) - OvaLens
 
-Placeholders:
-
 * [ ] Description
 * [ ] Images
-* [ ] TechStack Used
-* [ ] Github Repo
-* [X] Secretary, Executive Council of Student Leaders (ECSL) — Foundation University (CCS)
-* [X] Foundation University (BSIT Student + President Awardee 2023/2024 & Dean's Awardee 2024/Current)
+* [ ] Secretary, Executive Council of Student Leaders (ECSL) — Foundation University (CCS)
+* [ ] Foundation University (BSIT Student + President Awardee 2023/2024 & Dean's Awardee 2024/Current)
 
 **Tech Stack (Add small black and white logo)** — *[x] All 49 monochrome SVG icons implemented*
 

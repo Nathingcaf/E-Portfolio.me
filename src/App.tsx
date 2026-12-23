@@ -1,36 +1,33 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  ArrowDownRight,
+  ArrowDown,
   ArrowUpRight,
-  Award,
   Check,
   Copy,
   Download,
   FileText,
-  GraduationCap,
-  Image as ImageIcon,
   Mail,
-  MapPin,
   Menu,
   Moon,
   Sun,
   X,
 } from 'lucide-react';
 import {
-  EXPERIENCE,
   PROFILE,
   PROJECTS,
+  ProjectItem,
   STACK_CATEGORIES,
   TECH_STACK,
 } from './data/portfolioData';
-import { GitHubMark, LinkedInMark, TechIcon } from './components/TechIcon';
+import { TechIcon } from './components/TechIcon';
 import { PROJECT_THEMES, ProjectWorkbench } from './components/ProjectWorkbench';
+import { ExperienceSection } from './components/ExperienceSection';
+import { CaseStudyModal } from './components/CaseStudyModal';
 import { ResumeModal } from './components/ResumeModal';
 
 const NAV_LINKS = [
-  { id: 'about', label: 'About', href: '#about' },
-  { id: 'stack', label: 'Stack', href: '#stack' },
   { id: 'projects', label: 'Projects', href: '#projects' },
+  { id: 'about', label: 'About', href: '#about' },
   { id: 'experience', label: 'Experience', href: '#experience' },
   { id: 'contact', label: 'Contact', href: '#contact' },
 ] as const;
@@ -43,12 +40,13 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('hero');
   const [scrollProgress, setScrollProgress] = useState(0);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(PROJECTS[0]?.id ?? 'ovalens');
+  const [selectedCaseStudy, setSelectedCaseStudy] = useState<ProjectItem | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
   const copyTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
-    document.title = `${PROFILE.name} — Software Engineer Portfolio`;
+    document.title = `${PROFILE.name} — Software Developer Portfolio`;
   }, []);
 
   useEffect(() => {
@@ -67,7 +65,7 @@ export default function App() {
         scrollable > 0 ? Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100)) : 0
       );
 
-      if (window.scrollY < 140) {
+      if (window.scrollY < 80) {
         setActiveSection('hero');
         return;
       }
@@ -80,10 +78,12 @@ export default function App() {
         return;
       }
 
+      // Track whichever section crosses the upper-third viewport probe line
+      const probeY = Math.max(110, Math.min(window.innerHeight * 0.35, 280));
       let current: SectionId = 'hero';
       for (const link of NAV_LINKS) {
         const el = document.getElementById(link.id);
-        if (el && el.getBoundingClientRect().top <= 130) {
+        if (el && el.getBoundingClientRect().top <= probeY) {
           current = link.id;
         }
       }
@@ -226,18 +226,24 @@ export default function App() {
       </header>
 
       <main>
-        {/* 2. DYNAMIC RESPONSIVE HERO: PORTRAIT FIRST ON PHONE, SPLIT LEFT/RIGHT ON WEB */}
-        <section className="px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:py-12 lg:py-16 border-b border-line">
-          <div className="max-w-[1120px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-7 sm:gap-9 md:gap-8 lg:gap-12 items-center">
-            {/* Portrait First in DOM (Top on Phone, Left 5 cols on Tablet/Web) */}
+        {/* 2. DYNAMIC RESPONSIVE HERO: PORTRAIT FIRST ON PHONE, CENTERED SPLIT ON WEB */}
+        <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-20 sm:py-14 lg:py-16 md:min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line overflow-hidden">
+          <div className="max-w-[1080px] w-full mx-auto flex flex-col md:flex-row items-center justify-center gap-7 sm:gap-9 md:gap-12 lg:gap-16">
+            {/* Portrait First in DOM (Top on Phone, Left on Tablet/Web) */}
             <aside
               aria-label="Olsen Nathaniel Cafino Portrait"
-              className="md:col-span-5 w-full border-b border-line md:border-b-0"
+              className="shrink-0 flex justify-center"
             >
-              <div className="hero-portrait-enter relative mx-auto md:mx-0 w-[clamp(200px,56vw,260px)] sm:w-[270px] md:w-full md:max-w-[310px] lg:max-w-[345px] aspect-[4/5] overflow-hidden">
+              <div
+                className="hero-portrait-enter relative w-[clamp(220px,60vw,280px)] sm:w-[300px] md:w-[310px] lg:w-[360px] aspect-[4/5] overflow-hidden"
+                style={{
+                  WebkitMaskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
+                  maskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
+                }}
+              >
                 <img
                   src={PROFILE.portraitUrl}
-                  alt="Olsen Nathaniel Cafino — Software Engineer"
+                  alt="Olsen Nathaniel Cafino — Software Developer"
                   decoding="async"
                   fetchPriority="high"
                   className="portrait-hq relative z-10 h-full w-full object-contain object-bottom select-none"
@@ -245,174 +251,77 @@ export default function App() {
               </div>
             </aside>
 
-            {/* Info Below on Phone, Right 7 cols on Tablet/Web */}
-            <div className="hero-content-enter md:col-span-7 flex flex-col items-start space-y-5 sm:space-y-6 min-w-0">
-              {/* Monochrome Status Pill */}
-              <div className="inline-flex items-center gap-2.5 px-2.5 sm:px-3 py-1.5 border border-line bg-bg-surface max-w-full">
+            {/* Info Below on Phone, Right on Tablet/Web */}
+            <div className="hero-content-enter flex flex-col items-center text-center md:items-start md:text-left space-y-5 sm:space-y-6 min-w-0">
+              {/* Rounded Status Pill */}
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-line bg-bg-surface/80 max-w-full">
                 <span className="font-mono text-[10px] sm:text-[11px] leading-snug tracking-wider uppercase text-ink-secondary">
                   {PROFILE.status}
                 </span>
               </div>
 
-              <h1 className="text-[clamp(1.85rem,6.8vw,2.75rem)] md:text-[clamp(2.25rem,3.8vw,3.25rem)] font-semibold tracking-[-0.04em] leading-[1.06] text-ink-primary">
+              <h1 className="text-[clamp(1.85rem,6.6vw,2.75rem)] md:text-[clamp(2.15rem,3.6vw,3.3rem)] font-bold tracking-[-0.04em] leading-[1.06] text-ink-primary md:whitespace-nowrap">
                 {PROFILE.name}
               </h1>
 
               {/* Concise Engineering Overview */}
-              <p className="text-[15px] sm:text-[17px] text-ink-secondary leading-[1.65] max-w-[610px]">
+              <p className="text-[15px] sm:text-[17px] text-ink-secondary leading-[1.6] max-w-[500px]">
                 {PROFILE.overview}
               </p>
 
               {/* Primary & Secondary CTAs */}
-              <div className="pt-0.5 w-full sm:w-auto flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <div className="pt-1 w-full sm:w-auto flex flex-wrap items-center justify-center md:justify-start gap-3">
                 <a
                   href="#projects"
-                  className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 h-11 px-4 sm:px-5 bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-medium transition-colors whitespace-nowrap"
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
                 >
-                  <span>View Projects</span>
-                  <ArrowDownRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  View Projects
                 </a>
 
                 <a
                   href="#contact"
-                  className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 h-11 px-4 sm:px-5 bg-bg-primary hover:bg-bg-surface border border-line text-ink-primary text-sm font-medium transition-colors whitespace-nowrap"
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-bg-primary/60 hover:bg-bg-surface border border-line text-ink-primary text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
                 >
-                  <span>Get in Touch</span>
+                  Get in Touch
                 </a>
               </div>
 
-              {/* Quick Social & Redirect Links Row */}
-              <div className="w-full pt-5 sm:pt-6 border-t border-line flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={PROFILE.linkedin}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <LinkedInMark className="w-3.5 h-3.5 shrink-0" />
-                    <span>LinkedIn</span>
-                    <ArrowUpRight className="w-3 h-3 text-ink-muted shrink-0" />
-                  </a>
-                  <a
-                    href={PROFILE.github}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 h-9 px-3 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
-                  >
-                    <GitHubMark className="w-3.5 h-3.5 shrink-0" />
-                    <span>GitHub</span>
-                    <ArrowUpRight className="w-3 h-3 text-ink-muted shrink-0" />
-                  </a>
-                </div>
+              {/* Minimal Inline Social Links */}
+              <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-3 font-mono text-xs text-ink-secondary">
+                <a
+                  href={PROFILE.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 hover:text-ink-primary transition-colors"
+                >
+                  <span>GitHub</span>
+                  <ArrowUpRight className="w-3 h-3 shrink-0" />
+                </a>
+                <span className="text-ink-muted/60" aria-hidden="true">·</span>
+                <a
+                  href={PROFILE.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 hover:text-ink-primary transition-colors"
+                >
+                  <span>LinkedIn</span>
+                  <ArrowUpRight className="w-3 h-3 shrink-0" />
+                </a>
               </div>
             </div>
           </div>
+
+          {/* Centered Circular Scroll-Down Indicator */}
+          <a
+            href="#projects"
+            aria-label="Scroll to Projects section"
+            className="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-line-strong/30 bg-bg-primary hover:bg-bg-subtle text-ink-primary shadow-md hover:shadow-lg transition-all duration-200 hover:translate-y-1 absolute bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2"
+          >
+            <ArrowDown className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} />
+          </a>
         </section>
 
-        {/* 3. ABOUT ME */}
-        <section id="about" className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16">
-          <div className="max-w-[1120px] mx-auto space-y-8 lg:space-y-10">
-            <div className="flex items-center justify-between gap-6">
-                <h2 className="text-xl sm:text-2xl font-semibold tracking-[-0.03em] text-ink-primary">
-                  Background &amp; Focus Areas
-                </h2>
-                <span className="hidden sm:block shrink-0 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                  About Olsen
-                </span>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-              <div className="lg:col-span-5 space-y-5 lg:pt-1">
-                <div className="w-8 h-px bg-ink-primary" aria-hidden="true" />
-                <h3 className="text-2xl sm:text-[27px] font-semibold tracking-[-0.03em] leading-[1.18] text-ink-primary">
-                  I build modern web, mobile, and hardware-connected systems that solve real problems.
-                </h3>
-                <div className="space-y-4 text-[15px] text-ink-secondary leading-[1.7]">
-                  <p>
-                    Hi, I’m Olsen Nathaniel Cafino—a software engineer based in Cebu City, Philippines. From Mandaue City to Dumaguete City, Negros Oriental, my focus has always been turning rough ideas into practical, resilient tools that people actually use.
-                  </p>
-                  <p>
-                    Most of my work covers web and mobile apps and applied AI, and I co-founded Team DevIn at Foundation University, where we built OvaLens. I also use AI in my daily workflow as a force multiplier—helping me move faster from initial idea to working prototype while keeping full hands-on control over how everything is built.
-                  </p>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 grid grid-cols-1 gap-3">
-                <article className="border border-line border-l-2 border-l-emerald-500 bg-bg-surface/60 p-5 sm:p-6 space-y-4">
-                  <div className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">Current Status</div>
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2.5 text-base font-medium tracking-tight text-ink-primary">
-                      <span className="relative flex h-2 w-2" aria-hidden="true">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                      </span>
-                      <span>Open to Software Engineering &amp; OJT Opportunities</span>
-                    </div>
-                    <p className="font-mono text-[11px] leading-relaxed text-ink-secondary">Cebu City &amp; Dumaguete, PH · BSIT @ Foundation University</p>
-                  </div>
-                </article>
-
-                <article className="border border-line bg-bg-primary p-5 sm:p-6 space-y-4">
-                  <div className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">Focus Areas</div>
-                  <ol className="space-y-3 font-mono text-[12px] leading-relaxed text-ink-primary">
-                    <li><span className="text-ink-muted">01 — </span>Full-Stack Web &amp; Mobile</li>
-                    <li><span className="text-ink-muted">02 — </span>Applied AI &amp; Computer Vision</li>
-                    <li><span className="text-ink-muted">03 — </span>IoT &amp; Hardware Systems</li>
-                  </ol>
-                </article>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. TECH STACK SECTION */}
-        <section
-          id="stack"
-          className="px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 border-b border-line scroll-mt-16"
-        >
-          <div className="max-w-[1200px] mx-auto space-y-8 sm:space-y-10">
-            <h2 className="text-center font-sans text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] text-ink-primary">
-              Tech Stack
-            </h2>
-
-            {/* Equal-Width Category Blocks with Centered Bottom Row */}
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-10">
-              {STACK_CATEGORIES.filter((category) => category !== 'All').map((category) => {
-                const items = TECH_STACK.filter((item) => item.category === category);
-                return (
-                  <div
-                    key={category}
-                    className="w-full md:w-[calc(50%-1rem)] lg:w-[calc((100%-4rem)/3)] space-y-3.5"
-                  >
-                    <h3 className="font-sans text-sm font-semibold tracking-tight text-ink-primary">
-                      {category}
-                    </h3>
-
-                    <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2">
-                      {items.map((item) => (
-                        <div
-                          key={item.id}
-                          title={item.name}
-                          className="group min-h-[44px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-bg-primary transition-all duration-200 ease-out hover:-translate-y-1 hover:scale-[1.03] hover:shadow-md dark:hover:shadow-black/40 cursor-default select-none min-w-0"
-                        >
-                          <span className="inline-flex shrink-0 transition-transform duration-200 ease-out group-hover:scale-115 group-hover:-rotate-6">
-                            <TechIcon icon={item.icon} colored className="w-3.5 h-3.5 shrink-0" />
-                          </span>
-                          <span className="font-sans text-[11px] font-medium leading-[1.15] tracking-[-0.015em] text-ink-primary break-words transition-transform duration-200 ease-out group-hover:translate-x-0.5">
-                            {item.name}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 5. FEATURED PROJECTS WORKBENCH (OVALENS, KASABOT, KAWAYAN COLLECTIVE) */}
+        {/* 3. FEATURED PROJECTS WORKBENCH (OVALENS, KASABOT, KAWAYAN COLLECTIVE) */}
         <section
           id="projects"
           style={{
@@ -427,157 +336,139 @@ export default function App() {
                 Selected Works
               </h2>
               <p className="font-sans text-sm sm:text-[15px] leading-relaxed text-ink-secondary max-w-3xl">
-                Collaborative builds designed to solve real-world challenges—allowing me to step up, deliver practical impact for our beneficiaries, and grow alongside my team.
+                Collaborative builds designed to solve real-world challenges - allowing me to step up, deliver practical impact for our beneficiaries, and grow alongside my team.
               </p>
             </div>
 
-            <ProjectWorkbench projects={PROJECTS} onProjectChange={setSelectedProjectId} />
+            <ProjectWorkbench
+              projects={PROJECTS}
+              onProjectChange={setSelectedProjectId}
+              onOpenCaseStudy={setSelectedCaseStudy}
+            />
           </div>
         </section>
 
-        {/* 6A. EXPERIENCES & EDUCATION TIMELINE */}
-        <section id="experience" className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16">
-          <div className="max-w-[1120px] mx-auto space-y-12">
-            <div className="space-y-2">
-              <div className="font-mono text-xs text-ink-muted uppercase tracking-wider">
-                04 // EXPERIENCES &amp; ACADEMIC BACKGROUND
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-ink-primary">
-                Leadership, systems engineering &amp; education.
+        {/* 4. ABOUT ME & TECHNICAL STACK MATRIX */}
+        <section id="about" className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16">
+          <div className="max-w-[1200px] mx-auto space-y-10 lg:space-y-12">
+            {/* Section Header (Right-aligned opposite Selected Works) */}
+            <div className="space-y-1.5 text-right flex flex-col items-end">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink-primary">
+                About Me
               </h2>
+              <p className="font-sans text-sm sm:text-[15px] leading-relaxed text-ink-secondary max-w-3xl">
+                {PROFILE.name} · {PROFILE.age} Years Old · Mandaue City, Cebu &amp; Negros Oriental
+              </p>
             </div>
 
-            <div className="border-t border-line">
-              {EXPERIENCE.map((exp, index) => (
-                <div
-                  key={exp.organization}
-                  className="py-10 border-b border-line grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 relative"
-                >
-                  {/* Left Column: Monospace Dates, Location & Domain */}
-                  <div className="lg:col-span-4 space-y-2">
-                    <div className="inline-flex items-center gap-2.5">
-                      <span
-                        className={`w-2.5 h-2.5 border border-line-strong ${
-                          index === 0 ? 'bg-ink-primary' : 'bg-bg-primary'
-                        }`}
-                      />
-                      <span className="font-mono text-xs font-semibold text-ink-primary tracking-wide">
-                        {exp.period}
+            {/* What I Do */}
+            <div className="space-y-2.5 max-w-3xl ml-auto text-right">
+              <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
+                What I Do
+              </div>
+              <p className="font-display text-[15px] sm:text-base font-normal leading-[1.7] text-ink-primary">
+                I bridge software, applied AI, and connected hardware. I develop scalable full-stack applications, build practical machine learning and computer vision pipelines, and integrate real-world systems that turn complex problems into reliable, everyday tools.
+              </p>
+            </div>
+
+            {/* How I Handle Work */}
+            <div className="space-y-4 pt-2">
+              <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted text-right">
+                How I Handle Work
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 lg:gap-4">
+                {[
+                  {
+                    num: '01',
+                    title: 'Problem & Scope Obsessed',
+                    body: 'I like to really understand the problem first - asking questions, talking to the people who will use it, and getting clear on what actually needs to be built before I start coding.',
+                  },
+                  {
+                    num: '02',
+                    title: 'Progress Through Iteration',
+                    body: "I don't expect the first version to be perfect. I test early, fix what breaks, learn from what didn't work, and keep improving until it feels right.",
+                  },
+                  {
+                    num: '03',
+                    title: 'Growth at Every Level',
+                    body: 'I treat every task - big or small, even simple fixes - as a real chance to practice, learn something new, and get better at what I do.',
+                  },
+                  {
+                    num: '04',
+                    title: 'Real-World Possibilities',
+                    body: "I think about what's actually possible based on real problems and hands-on testing, focusing on building things that are genuinely useful and dependable.",
+                  },
+                ].map((phase) => (
+                  <div
+                    key={phase.num}
+                    className="rounded-xl border border-line bg-bg-primary/80 p-5 space-y-2.5 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md dark:hover:shadow-black/40"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-bg-subtle text-ink-secondary">
+                        {phase.num}
                       </span>
+                      <h3 className="font-display text-sm font-semibold tracking-[-0.01em] text-ink-primary">
+                        {phase.title}
+                      </h3>
                     </div>
-                    <div className="font-mono text-xs text-ink-muted pl-5 flex items-center gap-1.5">
-                      {exp.kind === 'education' ? (
-                        <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                      ) : exp.kind === 'leadership' ? (
-                        <Award className="w-3.5 h-3.5 shrink-0" />
-                      ) : (
-                        <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      )}
-                      <span>{exp.location}</span>
-                    </div>
-                    <div className="pl-5 pt-1">
-                      <span className="font-mono text-[10px] px-2 py-0.5 border border-line bg-bg-surface text-ink-secondary">
-                        {exp.domainTag}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Right Column: Role, Description Placeholder, Images Placeholder, TechStack & GitHub */}
-                  <div className="lg:col-span-8 space-y-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <h3 className="text-xl font-semibold text-ink-primary">
-                          {exp.organization}
-                          {exp.productHighlight ? ` — ${exp.productHighlight}` : ''}
-                        </h3>
-                        <div className="font-mono text-xs text-ink-secondary mt-1">
-                          {exp.role}
-                        </div>
-                      </div>
-
-                      {exp.githubUrl && (
-                        <a
-                          href={exp.githubUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-2 px-3.5 py-2 border border-line bg-bg-primary hover:bg-bg-surface font-mono text-xs text-ink-primary transition-colors"
-                        >
-                          <GitHubMark className="w-3.5 h-3.5" />
-                          <span>{exp.githubLabel ?? 'GitHub Repo'}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted" />
-                        </a>
-                      )}
-                    </div>
-
-                    {/* Description & Bullets */}
-                    <p
-                      className={`text-sm text-ink-secondary leading-relaxed ${
-                        exp.isPlaceholder ? 'border-l-2 border-line pl-3.5' : ''
-                      }`}
-                    >
-                      {exp.descriptionPlaceholder}
+                    <p className="font-display text-xs sm:text-[13px] font-normal text-ink-secondary leading-[1.65]">
+                      {phase.body}
                     </p>
+                  </div>
+                ))}
+              </div>
 
-                    <ul className="space-y-2">
-                      {exp.bullets.map((bullet) => (
-                        <li
-                          key={bullet}
-                          className="flex items-start gap-3 text-sm text-ink-secondary leading-relaxed"
-                        >
-                          <span className="w-1.5 h-1.5 bg-ink-primary shrink-0 mt-2" />
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
+              <blockquote className="max-w-3xl ml-auto pt-2 text-right font-display text-xs sm:text-[13.5px] italic text-ink-secondary leading-[1.7]">
+                &ldquo;Driven by deep curiosity and purpose, I focus on mastering the craft of software development not just for the technical challenge, but to build solutions that genuinely improve how people work and live.&rdquo;
+              </blockquote>
+            </div>
 
-                    {/* Experience Images Placeholder Strip (for DevIn - OvaLens) */}
-                    {exp.imagePlaceholders && exp.imagePlaceholders.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        {exp.imagePlaceholders.map((label) => (
+            {/* Technical Stack Matrix (Current Stack Design Integrated) */}
+            <div className="space-y-6 pt-2">
+              <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted text-right">
+                Technical Stack Matrix
+              </div>
+
+              {/* Equal-Width Category Blocks with Centered Bottom Row */}
+              <div className="flex flex-wrap justify-center gap-x-8 gap-y-10">
+                {STACK_CATEGORIES.filter((category) => category !== 'All').map((category) => {
+                  const items = TECH_STACK.filter((item) => item.category === category);
+                  return (
+                    <div
+                      key={category}
+                      className="w-full md:w-[calc(50%-1rem)] lg:w-[calc((100%-4rem)/3)] space-y-3.5"
+                    >
+                      <h4 className="font-display text-sm font-semibold tracking-tight text-ink-primary">
+                        {category}
+                      </h4>
+
+                      <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-2">
+                        {items.map((item) => (
                           <div
-                            key={label}
-                            className="h-28 border border-dashed border-ink-muted/70 bg-bg-surface p-3 flex flex-col items-center justify-center text-center gap-1.5"
+                            key={item.id}
+                            title={item.name}
+                            className="group min-h-[44px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-bg-primary transition-all duration-200 ease-out hover:-translate-y-1 hover:scale-[1.03] hover:shadow-md dark:hover:shadow-black/40 cursor-default select-none min-w-0"
                           >
-                            <ImageIcon className="w-4 h-4 text-ink-primary" strokeWidth={1.6} />
-                            <span className="font-mono text-[10px] text-ink-secondary">
-                              {label}
+                            <span className="inline-flex shrink-0 transition-transform duration-200 ease-out group-hover:scale-115 group-hover:-rotate-6">
+                              <TechIcon icon={item.icon} colored className="w-3.5 h-3.5 shrink-0" />
+                            </span>
+                            <span className="font-sans text-[11px] font-medium leading-[1.15] tracking-[-0.015em] text-ink-primary break-words transition-transform duration-200 ease-out group-hover:translate-x-0.5">
+                              {item.name}
                             </span>
                           </div>
                         ))}
                       </div>
-                    )}
-
-                    {/* TechStack Used */}
-                    {exp.techStack.length > 0 && (
-                      <div className="pt-1 space-y-2">
-                        {exp.isPlaceholder && (
-                          <div className="font-mono text-[10px] text-ink-muted uppercase">
-                            TECH STACK USED [PLACEHOLDER]
-                          </div>
-                        )}
-                        <div className="flex flex-wrap gap-2">
-                          {exp.techStack.map((tech) => (
-                            <span
-                              key={tech.name}
-                              className={`inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-1 border bg-bg-surface text-ink-primary ${
-                                tech.isPlaceholder
-                                  ? 'border-dashed border-ink-muted'
-                                  : 'border-line'
-                              }`}
-                            >
-                              <TechIcon icon={tech.icon} className="w-3.5 h-3.5" />
-                              <span>{tech.name}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
+
+        {/* 5. EXPERIENCES & FIELD EVENTS */}
+        <ExperienceSection />
 
         {/* 6B. CONTACT, PROFILES & PDF CV SECTION */}
         <section
@@ -698,6 +589,14 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Case Study Drawer Modal */}
+      <CaseStudyModal
+        project={selectedCaseStudy}
+        onClose={() => setSelectedCaseStudy(null)}
+        onSelectProject={(project) => setSelectedCaseStudy(project)}
+        allProjects={PROJECTS}
+      />
 
       {/* Resume / CV Sheet Modal */}
       <ResumeModal open={resumeOpen} onClose={() => setResumeOpen(false)} />

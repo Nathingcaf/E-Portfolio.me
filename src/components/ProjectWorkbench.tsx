@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image as ImageIcon } from 'lucide-react';
+import { ArrowUpRight, Image as ImageIcon } from 'lucide-react';
 import { ProjectItem, TECH_STACK } from '../data/portfolioData';
 import { TechIcon } from './TechIcon';
 
@@ -10,6 +10,7 @@ const TECH_ICON_BY_NAME = new Map<string, (typeof TECH_STACK)[number]['icon']>(
 interface ProjectWorkbenchProps {
   projects: ProjectItem[];
   onProjectChange?: (projectId: string) => void;
+  onOpenCaseStudy?: (project: ProjectItem) => void;
 }
 
 interface ShowcaseTab {
@@ -112,8 +113,8 @@ const WORKBENCH_META: Record<
       {
         number: '04',
         title: 'Batch Telemetry & Analytics',
-        imageUrl: '/images/Selected_Works/Ovalens/4.png',
-        imageClassName: 'object-cover object-left-top',
+        imageUrl: '/images/Selected_Works/Ovalens/4.png?v=3',
+        imageClassName: 'object-contain object-center bg-white',
         placeholder:
           'A screenshot of the OvaLens web analytics dashboard displaying recorded scans, fertile versus infertile classifications, and batch-level Day 10 hatchery telemetry.',
       },
@@ -179,6 +180,7 @@ const WORKBENCH_META: Record<
 export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
   projects,
   onProjectChange,
+  onOpenCaseStudy,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(projects[0]?.id ?? 'ovalens');
   const [activeTabIdx, setActiveTabIdx] = useState<number>(0);
@@ -221,26 +223,15 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                     }
                   : undefined
               }
-              className={`group relative rounded-xl border px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer transition-all duration-300 ease-out min-w-0 ${
+              className={`group relative rounded-xl border px-3 sm:px-3.5 py-3.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all duration-300 ease-out min-w-0 ${
                 isSelected
                   ? '-translate-y-0.5'
                   : 'border-line bg-bg-primary/75 hover:-translate-y-0.5 hover:border-line-strong/35 hover:bg-bg-primary hover:shadow-md dark:hover:shadow-black/40'
               }`}
             >
-              {/* Subtle Bottom Accent Underline when selected */}
-              <span
-                className="absolute bottom-0 left-5 right-5 h-[2.5px] rounded-t-full transition-all duration-300"
-                style={{
-                  backgroundColor: itemTheme.accent,
-                  opacity: isSelected ? 1 : 0,
-                  transform: isSelected ? 'scaleX(1)' : 'scaleX(0.4)',
-                }}
-                aria-hidden="true"
-              />
-
               {/* Left: Borderless Logo */}
               {itemMeta.logoUrl ? (
-                <div className="w-[88px] sm:w-[96px] h-[32px] shrink-0 flex items-center justify-center transition-transform duration-300 ease-out group-hover:scale-105">
+                <div className="w-[74px] sm:w-[82px] h-[30px] shrink-0 flex items-center justify-center transition-transform duration-300 ease-out group-hover:scale-105">
                   <img
                     src={itemMeta.logoUrl}
                     alt={`${project.title} logo`}
@@ -250,36 +241,37 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                 </div>
               ) : (
                 <div
-                  className="w-[88px] sm:w-[96px] h-[32px] shrink-0 rounded-md flex items-center justify-center gap-1 font-mono text-[10px] transition-transform duration-300 ease-out group-hover:scale-105"
+                  className="w-[74px] sm:w-[82px] h-[30px] shrink-0 rounded-md flex items-center justify-center gap-1 font-mono text-[10px] transition-transform duration-300 ease-out group-hover:scale-105"
                   style={{
                     backgroundColor: itemTheme.softBg,
                     color: itemTheme.accentStrong,
                   }}
                 >
-                  <ImageIcon className="w-3.5 h-3.5 shrink-0 dark:brightness-125" aria-hidden="true" />
+                  <ImageIcon className="w-3 h-3 shrink-0 dark:brightness-125" aria-hidden="true" />
                   <span className="dark:brightness-125 uppercase tracking-wider">Logo</span>
                 </div>
               )}
 
               {/* Center: Project Name */}
-              <h3 className="flex-1 text-center font-sans text-sm sm:text-base font-semibold tracking-[-0.015em] text-ink-primary truncate px-1">
+              <h3 className="flex-1 text-center font-display text-xs sm:text-[14px] font-semibold tracking-[-0.02em] text-ink-primary whitespace-nowrap truncate">
                 {project.title}
               </h3>
 
-              {/* Right: Class / Category */}
+              {/* Right: Minimal Class / Category */}
               <span
-                className="font-mono text-[10px] font-medium px-2.5 py-1 rounded-full border shrink-0 transition-colors duration-200 whitespace-nowrap"
+                className="font-mono text-[10px] font-medium tracking-wide px-2 py-0.5 rounded-full shrink-0 transition-colors duration-200 whitespace-nowrap"
                 style={
                   isSelected
                     ? {
-                        backgroundColor: itemTheme.accentStrong,
-                        borderColor: itemTheme.accentStrong,
-                        color: '#ffffff',
+                        backgroundColor: itemTheme.softBg,
+                        color: itemTheme.accentStrong,
                       }
                     : undefined
                 }
               >
-                {itemMeta.cardBadge}
+                <span className={isSelected ? 'dark:text-zinc-100' : 'text-ink-muted'}>
+                  {itemMeta.cardBadge}
+                </span>
               </span>
             </button>
           );
@@ -292,7 +284,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
         className="project-stage-enter grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center"
       >
         {/* LEFT COLUMN: DESCRIPTION, TECH STACK, DYNAMIC COMPONENT BUTTONS */}
-        <div className="lg:col-span-6 flex flex-col gap-4 min-w-0">
+        <div className="lg:col-span-6 flex flex-col gap-3 min-w-0">
           <div className="space-y-2.5">
             {meta.eyebrow && (
               <div
@@ -314,21 +306,21 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
             </p>
           </div>
 
-          {/* Borderless Tech Stack Icons & Labels (matches Tech Stack section style) */}
-          <div className="flex flex-wrap gap-x-4 gap-y-2.5">
+          {/* Borderless Tech Stack Icons & Labels (single-line friendly) */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-1.5">
             {techItems.map((tech) => {
               const iconKey = TECH_ICON_BY_NAME.get(tech.toLowerCase());
               return (
                 <div
                   key={tech}
-                  className="group inline-flex items-center gap-1.5 transition-transform duration-200 ease-out hover:-translate-y-0.5 cursor-default select-none"
+                  className="group shrink-0 inline-flex items-center gap-1 transition-transform duration-200 ease-out hover:-translate-y-0.5 cursor-default select-none"
                 >
                   {iconKey && (
                     <span className="inline-flex shrink-0 transition-transform duration-200 ease-out group-hover:scale-115 group-hover:-rotate-6">
-                      <TechIcon icon={iconKey} colored className="w-4 h-4 shrink-0" />
+                      <TechIcon icon={iconKey} colored className="w-3.5 h-3.5 shrink-0" />
                     </span>
                   )}
-                  <span className="font-sans text-xs font-medium tracking-[-0.01em] text-ink-primary transition-transform duration-200 ease-out group-hover:translate-x-0.5">
+                  <span className="font-sans text-[11px] font-medium tracking-[-0.01em] text-ink-primary whitespace-nowrap transition-transform duration-200 ease-out group-hover:translate-x-0.5">
                     {tech}
                   </span>
                 </div>
@@ -371,7 +363,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                           }
                         : undefined
                     }
-                    className={`w-full inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer min-w-0 ${
+                    className={`w-full inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all duration-200 cursor-pointer min-w-0 ${
                       active
                         ? '-translate-y-0.5'
                         : 'border-line bg-bg-primary/80 text-ink-secondary hover:bg-bg-primary hover:text-ink-primary hover:border-line-strong/35'
@@ -384,7 +376,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                     >
                       {tab.number}
                     </span>
-                    <span className="font-sans text-xs font-medium leading-tight truncate">
+                    <span className="font-display text-xs font-medium leading-tight truncate">
                       {tab.title}
                     </span>
                   </button>
@@ -392,6 +384,25 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
               })}
             </div>
           </div>
+
+          {/* Theme-Complementary Case Study Action */}
+          {onOpenCaseStudy && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => onOpenCaseStudy(activeProject)}
+                style={{
+                  borderColor: theme.accent,
+                  backgroundColor: theme.softBg,
+                  color: theme.accentStrong,
+                }}
+                className="group/cta w-fit inline-flex items-center gap-2 px-4 py-2 rounded-full border font-display text-xs font-semibold tracking-[-0.01em] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+              >
+                <span className="dark:text-zinc-100">Read Case Study</span>
+                <ArrowUpRight className="w-3.5 h-3.5 dark:text-zinc-100 transition-transform duration-200 ease-out group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* RIGHT COLUMN: STABLE FIXED-RATIO 16:9 VISUAL STAGE */}
