@@ -113,6 +113,18 @@
   }
 }
 
+@keyframes nav-view-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .hero-content-enter {
     animation: hero-content-enter 520ms ease-out both;
@@ -125,5 +137,10 @@
 
   .project-stage-enter {
     animation: project-stage-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .nav-view-enter {
+    animation: nav-view-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
   }
 }

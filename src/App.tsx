@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUpRight,
+  Award,
   Check,
-  Copy,
   Download,
-  FileText,
   Mail,
   Menu,
   Moon,
@@ -19,11 +19,12 @@ import {
   STACK_CATEGORIES,
   TECH_STACK,
 } from './data/portfolioData';
-import { TechIcon } from './components/TechIcon';
+import { GitHubMark, LinkedInMark, TechIcon } from './components/TechIcon';
 import { PROJECT_THEMES, ProjectWorkbench } from './components/ProjectWorkbench';
 import { ExperienceSection } from './components/ExperienceSection';
 import { CaseStudyModal } from './components/CaseStudyModal';
 import { ResumeModal } from './components/ResumeModal';
+import { TurnstileWidget } from './components/TurnstileWidget';
 
 const NAV_LINKS = [
   { id: 'projects', label: 'Projects', href: '#projects' },
@@ -33,17 +34,238 @@ const NAV_LINKS = [
 ] as const;
 
 type SectionId = 'hero' | (typeof NAV_LINKS)[number]['id'];
+type ViewMode = 'home' | (typeof NAV_LINKS)[number]['id'];
+
+const VIEW_ROUTES: Record<ViewMode, string> = {
+  home: '/',
+  projects: '/projects',
+  about: '/about',
+  experience: '/experience',
+  contact: '/contact',
+};
+
+function pathToView(pathname: string): ViewMode {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  switch (clean) {
+    case '/projects':
+      return 'projects';
+    case '/about':
+      return 'about';
+    case '/experience':
+      return 'experience';
+    case '/contact':
+      return 'contact';
+    default:
+      return 'home';
+  }
+}
+
+function getSafeContactEndpoint(): string | null {
+  const raw = (import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined)?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+const TURNSTILE_SITE_KEY =
+  (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
+
+const SURFACE_STACK_NAMES = [
+  'JavaScript',
+  'TypeScript',
+  'React',
+  'Next.js',
+  'Tailwind CSS',
+  'Node.js',
+  'Python',
+  'FastAPI',
+  'PostgreSQL',
+  'Vercel',
+] as const;
+
+const SURFACE_STACK = SURFACE_STACK_NAMES.map((name) =>
+  TECH_STACK.find((item) => item.name.toLowerCase() === name.toLowerCase())
+).filter((item): item is (typeof TECH_STACK)[number] => Boolean(item));
+
+const TypewriterStatus: React.FC<{ text: string }> = ({ text }) => {
+  const [displayed, setDisplayed] = useState(text);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDisplayed(text);
+      return;
+    }
+
+    let charIdx = 0;
+    let deleting = false;
+    let timer: number;
+
+    const tick = () => {
+      if (!deleting) {
+        charIdx += 1;
+        setDisplayed(text.slice(0, charIdx));
+        if (charIdx >= text.length) {
+          deleting = true;
+          timer = window.setTimeout(tick, 1800);
+          return;
+        }
+        timer = window.setTimeout(tick, 42);
+      } else {
+        charIdx -= 1;
+        setDisplayed(text.slice(0, charIdx));
+        if (charIdx <= 0) {
+          deleting = false;
+          timer = window.setTimeout(tick, 420);
+          return;
+        }
+        timer = window.setTimeout(tick, 22);
+      }
+    };
+
+    setDisplayed('');
+    timer = window.setTimeout(tick, 260);
+    return () => window.clearTimeout(timer);
+  }, [text]);
+
+  return (
+    <span className="font-mono text-[10px] sm:text-[11px] leading-snug tracking-wider uppercase text-ink-secondary">
+      {displayed}
+      <span
+        className="inline-block w-[1.5px] h-[0.95em] ml-1 align-middle bg-ink-primary/80 animate-pulse"
+        aria-hidden="true"
+      />
+    </span>
+  );
+};
 
 export default function App() {
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('portfolio-theme');
+      if (saved === 'light') return false;
+      if (saved === 'dark') return true;
+    } catch {
+      // Ignore storage access errors in restricted/private contexts
+    }
+    return true;
+  });
+  const [activeView, setActiveView] = useState<ViewMode>(() => {
+    try {
+      return pathToView(window.location.pathname);
+    } catch {
+      return 'home';
+    }
+  });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<SectionId>('hero');
+  const [activeSection, setActiveSection] = useState<SectionId>(() => {
+    try {
+      const initial = pathToView(window.location.pathname);
+      return initial === 'home' ? 'hero' : initial;
+    } catch {
+      return 'hero';
+    }
+  });
   const [scrollProgress, setScrollProgress] = useState(0);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(PROJECTS[0]?.id ?? 'ovalens');
   const [selectedCaseStudy, setSelectedCaseStudy] = useState<ProjectItem | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
-  const [emailCopied, setEmailCopied] = useState(false);
-  const copyTimeoutRef = useRef<number | null>(null);
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactSubject, setContactSubject] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [formErrors, setFormErrors] = useState<{
+    name?: string;
+    email?: string;
+    subject?: string;
+    message?: string;
+    turnstile?: string;
+    submit?: string;
+  }>({});
+  const [formSubmitted, setFormSubmitted] = useState<'sent' | 'local' | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
+
+  const handleTurnstileVerify = useCallback((token: string) => {
+    setTurnstileToken(token);
+    setFormErrors((prev) => ({ ...prev, turnstile: undefined }));
+  }, []);
+
+  const handleTurnstileExpire = useCallback(() => {
+    setTurnstileToken('');
+  }, []);
+
+  const pushViewUrl = (view: ViewMode) => {
+    try {
+      const nextPath = VIEW_ROUTES[view];
+      if (window.location.pathname !== nextPath || window.location.hash) {
+        window.history.pushState({ view }, '', nextPath);
+      }
+    } catch {
+      // Ignore history API restrictions
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      const nextView = pathToView(window.location.pathname);
+      setMobileNavOpen(false);
+      setActiveView(nextView);
+      setActiveSection(nextView === 'home' ? 'hero' : nextView);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const openView = (view: ViewMode) => {
+    window.scrollTo(0, 0);
+    setMobileNavOpen(false);
+    pushViewUrl(view);
+    setActiveView(view);
+    setActiveSection(view === 'home' ? 'hero' : view);
+  };
+
+  const scrollToHomeSection = (
+    sectionId: 'hero' | 'projects' | 'about' | 'experience' | 'contact',
+    instant = false
+  ) => {
+    setMobileNavOpen(false);
+    pushViewUrl('home');
+    const go = () => {
+      if (sectionId === 'hero') {
+        window.scrollTo({ top: 0, behavior: instant ? 'auto' : 'smooth' });
+        setActiveSection('hero');
+      } else {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: instant ? 'auto' : 'smooth' });
+        }
+        setActiveSection(sectionId);
+      }
+    };
+    if (activeView !== 'home') {
+      setActiveView('home');
+      window.requestAnimationFrame(() => window.requestAnimationFrame(go));
+      return;
+    }
+    go();
+  };
+
+  const handleBackToMain = () => {
+    if (activeView === 'contact') {
+      scrollToHomeSection('hero', true);
+    } else if (activeView !== 'home') {
+      scrollToHomeSection(activeView, true);
+    } else {
+      scrollToHomeSection('hero', true);
+    }
+  };
+
+  const scrollToProjectsOnHome = () => scrollToHomeSection('projects');
 
   useEffect(() => {
     document.title = `${PROFILE.name} — Software Developer Portfolio`;
@@ -56,6 +278,11 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    try {
+      window.localStorage.setItem('portfolio-theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage access errors in restricted/private contexts
+    }
   }, [isDark]);
 
   useEffect(() => {
@@ -65,29 +292,42 @@ export default function App() {
         scrollable > 0 ? Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100)) : 0
       );
 
+      if (activeView !== 'home') {
+        setActiveSection(activeView);
+        return;
+      }
+
+      const headerHeight = 64;
+      const vh = window.innerHeight;
+
       if (window.scrollY < 80) {
         setActiveSection('hero');
         return;
       }
 
-      if (
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 24
-      ) {
+      if (vh + window.scrollY >= document.documentElement.scrollHeight - 24) {
         setActiveSection('contact');
         return;
       }
 
-      // Track whichever section crosses the upper-third viewport probe line
-      const probeY = Math.max(110, Math.min(window.innerHeight * 0.35, 280));
-      let current: SectionId = 'hero';
+      // Pick whichever section occupies the largest visible vertical slice of the viewport
+      let bestId: SectionId = 'hero';
+      let bestVisible = 0;
+
       for (const link of NAV_LINKS) {
         const el = document.getElementById(link.id);
-        if (el && el.getBoundingClientRect().top <= probeY) {
-          current = link.id;
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const visibleTop = Math.max(rect.top, headerHeight);
+        const visibleBottom = Math.min(rect.bottom, vh);
+        const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+        if (visibleHeight > bestVisible) {
+          bestVisible = visibleHeight;
+          bestId = link.id;
         }
       }
-      setActiveSection(current);
+
+      setActiveSection(bestId);
     };
 
     updateActiveSection();
@@ -97,26 +337,128 @@ export default function App() {
       window.removeEventListener('scroll', updateActiveSection);
       window.removeEventListener('resize', updateActiveSection);
     };
-  }, []);
+  }, [activeView]);
 
-  useEffect(() => {
-    return () => {
-      if (copyTimeoutRef.current !== null) {
-        window.clearTimeout(copyTimeoutRef.current);
-      }
-    };
-  }, []);
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
 
-  const handleCopyEmail = async () => {
+    const errors: {
+      name?: string;
+      email?: string;
+      subject?: string;
+      message?: string;
+      turnstile?: string;
+      submit?: string;
+    } = {};
+
+    const trimmedName = contactName.trim();
+    const trimmedEmail = contactEmail.trim();
+    const trimmedSubject = contactSubject.trim();
+    const trimmedMessage = contactMessage.trim();
+
+    if (!trimmedName) {
+      errors.name = 'Please enter your name.';
+    } else if (trimmedName.length < 2) {
+      errors.name = 'Name must be at least 2 characters.';
+    }
+
+    if (!trimmedEmail) {
+      errors.email = 'Please enter your email address.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errors.email = 'Please enter a valid email address.';
+    }
+
+    if (!trimmedSubject) {
+      errors.subject = 'Please enter a subject.';
+    } else if (trimmedSubject.length < 3) {
+      errors.subject = 'Subject must be at least 3 characters.';
+    }
+
+    if (!trimmedMessage) {
+      errors.message = 'Please enter your message.';
+    } else if (trimmedMessage.length < 10) {
+      errors.message = 'Message must be at least 10 characters.';
+    }
+
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      errors.turnstile = 'Please complete the human verification check.';
+    }
+
+    setFormErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      setFormSubmitted(null);
+      return;
+    }
+
+    const endpoint = getSafeContactEndpoint();
+    if (!endpoint) {
+      setFormSubmitted('local');
+      setContactName('');
+      setContactEmail('');
+      setContactSubject('');
+      setContactMessage('');
+      setTurnstileToken('');
+      setTurnstileReset((n) => n + 1);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
+    setIsSubmitting(true);
+    setFormSubmitted(null);
+
     try {
-      await navigator.clipboard.writeText(PROFILE.email);
-      setEmailCopied(true);
-      if (copyTimeoutRef.current !== null) {
-        window.clearTimeout(copyTimeoutRef.current);
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          _replyto: trimmedEmail,
+          subject: trimmedSubject,
+          message: trimmedMessage,
+          ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        let serverDetail = '';
+        try {
+          const data = (await response.json()) as { error?: string };
+          if (typeof data?.error === 'string' && data.error.trim()) {
+            serverDetail = ` — ${data.error.trim()}`;
+          }
+        } catch {
+          // Ignore non-JSON error bodies
+        }
+        throw new Error(`HTTP ${response.status}${serverDetail}`);
       }
-      copyTimeoutRef.current = window.setTimeout(() => setEmailCopied(false), 2200);
-    } catch {
-      setEmailCopied(false);
+
+      setFormSubmitted('sent');
+      setContactName('');
+      setContactEmail('');
+      setContactSubject('');
+      setContactMessage('');
+      setTurnstileToken('');
+      setTurnstileReset((n) => n + 1);
+    } catch (err) {
+      const detail = err instanceof Error && err.message.startsWith('HTTP ')
+        ? ` (${err.message})`
+        : '';
+      setFormErrors({
+        submit: `Unable to send right now${detail}. Please try again shortly or reach out via the Email link below.`,
+      });
+      setTurnstileToken('');
+      setTurnstileReset((n) => n + 1);
+    } finally {
+      window.clearTimeout(timeoutId);
+      setIsSubmitting(false);
     }
   };
 
@@ -127,24 +469,39 @@ export default function App() {
       {/* 1. MINIMAL TOP NAVIGATION BAR */}
       <header className="sticky top-0 z-40 relative bg-bg-primary/95 backdrop-blur-xs border-b border-line">
         <div className="max-w-[1120px] mx-auto h-14 sm:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-          {/* Left: Monospace Handle */}
-          <a
-            href="#"
-            className="shrink-0 whitespace-nowrap justify-self-start inline-flex items-center font-mono text-sm font-semibold tracking-tight text-ink-primary"
-          >
-            <span>{PROFILE.handle}</span>
-          </a>
+          {/* Left: Monospace Handle (Home) or Back to Main Page (Module Pages — always visible, zero overlap) */}
+          {activeView === 'home' ? (
+            <button
+              type="button"
+              onClick={() => openView('home')}
+              className="shrink-0 whitespace-nowrap justify-self-start inline-flex items-center font-mono text-sm font-semibold tracking-tight text-ink-primary cursor-pointer"
+            >
+              <span>{PROFILE.handle}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleBackToMain}
+              aria-label="Back to Main Page"
+              className="group shrink-0 whitespace-nowrap justify-self-start inline-flex items-center gap-1.5 font-mono text-xs sm:text-[13px] font-medium text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5" />
+              <span className="hidden sm:inline">Back to Main Page</span>
+              <span className="sm:hidden">Back</span>
+            </button>
+          )}
 
-          {/* Center: Clean Text Links with Active Indicator */}
+          {/* Center: Clean Text Links opening independent module pages */}
           <nav aria-label="Primary Navigation" className="hidden md:flex justify-self-center items-center gap-4 lg:gap-7">
             {NAV_LINKS.map((link) => {
               const isActive = activeSection === link.id;
               return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  aria-current={isActive ? 'location' : undefined}
-                  className={`relative text-sm transition-colors py-1 ${
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => openView(link.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative text-sm transition-colors py-1 cursor-pointer ${
                     isActive
                       ? 'text-ink-primary font-medium'
                       : 'text-ink-secondary hover:text-ink-primary'
@@ -157,7 +514,7 @@ export default function App() {
                       aria-hidden="true"
                     />
                   )}
-                </a>
+                </button>
               );
             })}
           </nav>
@@ -181,42 +538,60 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="md:hidden w-9 h-9 shrink-0 border border-line bg-bg-primary hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-colors cursor-pointer"
+              className="md:hidden w-9 h-9 shrink-0 rounded-lg hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-all duration-200 active:scale-90 cursor-pointer"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileNavOpen}
             >
-              {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              <span
+                className={`inline-flex transition-transform duration-250 ease-out ${
+                  mobileNavOpen ? 'rotate-90' : 'rotate-0'
+                }`}
+              >
+                {mobileNavOpen ? (
+                  <X className="w-4 h-4" strokeWidth={1.9} />
+                ) : (
+                  <Menu className="w-4 h-4" strokeWidth={1.9} />
+                )}
+              </span>
             </button>
           </div>
         </div>
 
-        {mobileNavOpen && (
-          <div className="md:hidden border-t border-line bg-bg-primary px-4 sm:px-6 py-3 space-y-1">
-            {NAV_LINKS.map((link) => {
-              const isActive = activeSection === link.id;
-              return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileNavOpen(false)}
-                  aria-current={isActive ? 'location' : undefined}
-                  className={`flex items-center justify-between py-2.5 text-sm border-b border-line last:border-b-0 ${
-                    isActive
-                      ? 'text-ink-primary font-medium'
-                      : 'text-ink-secondary hover:text-ink-primary'
-                  }`}
-                >
-                  <span>{link.label}</span>
-                  {isActive && (
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                      Active
-                    </span>
-                  )}
-                </a>
-              );
-            })}
-          </div>
-        )}
+        {/* Floating overlay mobile menu (never pushes hero image down) */}
+        <nav
+          aria-label="Mobile Navigation"
+          aria-hidden={!mobileNavOpen}
+          className={`md:hidden absolute top-full left-0 right-0 z-40 border-b border-line bg-bg-primary/95 backdrop-blur-md shadow-xl shadow-black/20 dark:shadow-black/50 px-4 sm:px-6 py-3 space-y-1 origin-top transition-all duration-250 ease-out ${
+            mobileNavOpen
+              ? 'opacity-100 translate-y-0 pointer-events-auto'
+              : 'opacity-0 -translate-y-2 pointer-events-none'
+          }`}
+        >
+          {NAV_LINKS.map((link) => {
+            const isActive = activeSection === link.id;
+            return (
+              <button
+                key={link.id}
+                type="button"
+                tabIndex={mobileNavOpen ? 0 : -1}
+                onClick={() => openView(link.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`w-full flex items-center justify-between py-2.5 text-sm border-b border-line/70 last:border-b-0 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'text-ink-primary font-medium'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                <span>{link.label}</span>
+                {isActive && (
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                    Active
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
         {/* Complementary Scroll Progress Hairline */}
         <div
           className="pointer-events-none absolute bottom-0 left-0 h-[1.5px] bg-ink-primary/80 transition-[width] duration-75"
@@ -225,8 +600,18 @@ export default function App() {
         />
       </header>
 
-      <main>
-        {/* 2. DYNAMIC RESPONSIVE HERO: PORTRAIT FIRST ON PHONE, CENTERED SPLIT ON WEB */}
+      {/* Click-outside dimmed backdrop (sibling of header so fixed spans full viewport) */}
+      <div
+        onClick={() => setMobileNavOpen(false)}
+        aria-hidden="true"
+        className={`md:hidden fixed inset-x-0 top-14 sm:top-16 bottom-0 z-30 bg-black/40 backdrop-blur-[2px] transition-opacity duration-250 ease-out ${
+          mobileNavOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      <main key={activeView} className="nav-view-enter">
+        {/* 2. HERO (MAIN SCROLLABLE PAGE ONLY) */}
+        {activeView === 'home' && (
         <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-20 sm:py-14 lg:py-16 md:min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line overflow-hidden">
           <div className="max-w-[1080px] w-full mx-auto flex flex-col md:flex-row items-center justify-center gap-7 sm:gap-9 md:gap-12 lg:gap-16">
             {/* Portrait First in DOM (Top on Phone, Left on Tablet/Web) */}
@@ -253,11 +638,9 @@ export default function App() {
 
             {/* Info Below on Phone, Right on Tablet/Web */}
             <div className="hero-content-enter flex flex-col items-center text-center md:items-start md:text-left space-y-5 sm:space-y-6 min-w-0">
-              {/* Rounded Status Pill */}
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-line bg-bg-surface/80 max-w-full">
-                <span className="font-mono text-[10px] sm:text-[11px] leading-snug tracking-wider uppercase text-ink-secondary">
-                  {PROFILE.status}
-                </span>
+              {/* Rounded Status Pill with Continuous Typewriter Loop */}
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-line bg-bg-surface/80 max-w-full min-h-[30px]">
+                <TypewriterStatus text={PROFILE.status} />
               </div>
 
               <h1 className="text-[clamp(1.85rem,6.6vw,2.75rem)] md:text-[clamp(2.15rem,3.6vw,3.3rem)] font-bold tracking-[-0.04em] leading-[1.06] text-ink-primary md:whitespace-nowrap">
@@ -271,71 +654,53 @@ export default function App() {
 
               {/* Primary & Secondary CTAs */}
               <div className="pt-1 w-full sm:w-auto flex flex-wrap items-center justify-center md:justify-start gap-3">
-                <a
-                  href="#projects"
-                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
+                <button
+                  type="button"
+                  onClick={scrollToProjectsOnHome}
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
                 >
                   View Projects
-                </a>
+                </button>
 
-                <a
-                  href="#contact"
-                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-bg-primary/60 hover:bg-bg-surface border border-line text-ink-primary text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
+                <button
+                  type="button"
+                  onClick={() => scrollToHomeSection('contact')}
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-bg-primary/60 hover:bg-bg-surface border border-line text-ink-primary text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
                 >
                   Get in Touch
-                </a>
-              </div>
-
-              {/* Minimal Inline Social Links */}
-              <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-3 font-mono text-xs text-ink-secondary">
-                <a
-                  href={PROFILE.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-ink-primary transition-colors"
-                >
-                  <span>GitHub</span>
-                  <ArrowUpRight className="w-3 h-3 shrink-0" />
-                </a>
-                <span className="text-ink-muted/60" aria-hidden="true">·</span>
-                <a
-                  href={PROFILE.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-ink-primary transition-colors"
-                >
-                  <span>LinkedIn</span>
-                  <ArrowUpRight className="w-3 h-3 shrink-0" />
-                </a>
+                </button>
               </div>
             </div>
           </div>
 
           {/* Centered Circular Scroll-Down Indicator */}
-          <a
-            href="#projects"
+          <button
+            type="button"
+            onClick={scrollToProjectsOnHome}
             aria-label="Scroll to Projects section"
-            className="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-line-strong/30 bg-bg-primary hover:bg-bg-subtle text-ink-primary shadow-md hover:shadow-lg transition-all duration-200 hover:translate-y-1 absolute bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2"
+            className="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-line-strong/30 bg-bg-primary hover:bg-bg-subtle text-ink-primary shadow-md hover:shadow-lg transition-all duration-200 hover:translate-y-1 absolute bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2 cursor-pointer"
           >
             <ArrowDown className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} />
-          </a>
+          </button>
         </section>
+        )}
 
-        {/* 3. FEATURED PROJECTS WORKBENCH (OVALENS, KASABOT, KAWAYAN COLLECTIVE) */}
+        {/* 3. FEATURED PROJECTS WORKBENCH (HOME SCROLL + INDEPENDENT MODULE PAGE) */}
+        {(activeView === 'home' || activeView === 'projects') && (
         <section
           id="projects"
           style={{
             backgroundColor: (PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).sectionBg,
             backgroundImage: `radial-gradient(ellipse 65% 55% at 15% 15%, ${(PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).glowBg}, transparent 70%)`,
           }}
-          className="px-4 sm:px-6 lg:px-8 py-8 sm:py-10 lg:py-10 lg:min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line scroll-mt-16 transition-colors duration-300"
+          className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line scroll-mt-16 transition-colors duration-300"
         >
           <div className="max-w-[1200px] w-full mx-auto space-y-4 sm:space-y-5">
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 text-center lg:text-left">
               <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink-primary">
                 Selected Works
               </h2>
-              <p className="font-sans text-sm sm:text-[15px] leading-relaxed text-ink-secondary max-w-3xl">
+              <p className="font-sans text-sm sm:text-[15px] leading-relaxed text-ink-secondary max-w-3xl mx-auto lg:mx-0">
                 Collaborative builds designed to solve real-world challenges - allowing me to step up, deliver practical impact for our beneficiaries, and grow alongside my team.
               </p>
             </div>
@@ -347,12 +712,74 @@ export default function App() {
             />
           </div>
         </section>
+        )}
 
-        {/* 4. ABOUT ME & TECHNICAL STACK MATRIX */}
-        <section id="about" className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16">
-          <div className="max-w-[1200px] mx-auto space-y-10 lg:space-y-12">
-            {/* Section Header (Right-aligned opposite Selected Works) */}
-            <div className="space-y-1.5 text-right flex flex-col items-end">
+        {/* 4A. JUST THE SURFACE (HOME SCROLL OVERVIEW) */}
+        {activeView === 'home' && (
+        <section
+          id="about"
+          className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line scroll-mt-16"
+        >
+          <div className="max-w-[1100px] w-full mx-auto text-center space-y-7 sm:space-y-8">
+            <div className="space-y-3 max-w-2xl mx-auto">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink-primary">
+                Just the Surface
+              </h2>
+              <p className="font-display text-[15px] sm:text-[17px] leading-[1.7] text-ink-secondary">
+                I&rsquo;m Olsen, an IT student at Foundation University. I got into tech because I love building things that actually solve real problems on the ground.
+              </p>
+            </div>
+
+            {/* One-liner Awards Strip */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 font-mono text-[11px] font-medium text-amber-600 dark:text-amber-300">
+                <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>President Awardee</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-blue-500/40 bg-blue-500/10 font-mono text-[11px] font-medium text-blue-600 dark:text-blue-300">
+                <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Dean&rsquo;s Awardee</span>
+              </span>
+            </div>
+
+            {/* Featured Tech Stacks */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 max-w-3xl mx-auto">
+              {SURFACE_STACK.map((item) => (
+                <div
+                  key={item.id}
+                  className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-line bg-bg-primary/80 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-default select-none"
+                >
+                  <span className="inline-flex shrink-0 transition-transform duration-200 group-hover:scale-110">
+                    <TechIcon icon={item.icon} colored className="w-4 h-4 shrink-0" />
+                  </span>
+                  <span className="font-sans text-xs sm:text-[13px] font-medium text-ink-primary whitespace-nowrap">
+                    {item.name}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* More to me Button -> Independent About Page */}
+            <div>
+              <button
+                type="button"
+                onClick={() => openView('about')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-cta-bg hover:bg-cta-hover text-cta-text font-display text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+              >
+                <span>More to me</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* 4B. FULL ABOUT ME & TECHNICAL STACK MATRIX (INDEPENDENT MODULE PAGE) */}
+        {activeView === 'about' && (
+        <section id="about" className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line scroll-mt-16">
+          <div className="max-w-[1200px] w-full mx-auto space-y-10 lg:space-y-12">
+            {/* Section Header (Centered on Mobile, Right-aligned on Desktop opposite Selected Works) */}
+            <div className="space-y-1.5 text-center flex flex-col items-center lg:text-right lg:items-end">
               <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink-primary">
                 About Me
               </h2>
@@ -362,18 +789,18 @@ export default function App() {
             </div>
 
             {/* What I Do */}
-            <div className="space-y-2.5 max-w-3xl ml-auto text-right">
+            <div className="space-y-2.5 max-w-3xl mx-auto text-center lg:ml-auto lg:mr-0 lg:text-right">
               <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
                 What I Do
               </div>
               <p className="font-display text-[15px] sm:text-base font-normal leading-[1.7] text-ink-primary">
-                I bridge software, applied AI, and connected hardware. I develop scalable full-stack applications, build practical machine learning and computer vision pipelines, and integrate real-world systems that turn complex problems into reliable, everyday tools.
+                I&apos;m a Software Developer who loves turning everyday problems into practical software - whether that&apos;s a web or mobile app, an AI-powered tool, or a system connected to real hardware. I focus on building things that actually help the people using them, starting with the problem itself and improving through hands-on testing.
               </p>
             </div>
 
             {/* How I Handle Work */}
             <div className="space-y-4 pt-2">
-              <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted text-right">
+              <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted text-center lg:text-right">
                 How I Handle Work
               </div>
 
@@ -419,14 +846,14 @@ export default function App() {
                 ))}
               </div>
 
-              <blockquote className="max-w-3xl ml-auto pt-2 text-right font-display text-xs sm:text-[13.5px] italic text-ink-secondary leading-[1.7]">
+              <blockquote className="max-w-3xl mx-auto lg:ml-auto lg:mr-0 pt-2 text-center lg:text-right font-display text-xs sm:text-[13.5px] italic text-ink-secondary leading-[1.7]">
                 &ldquo;Driven by deep curiosity and purpose, I focus on mastering the craft of software development not just for the technical challenge, but to build solutions that genuinely improve how people work and live.&rdquo;
               </blockquote>
             </div>
 
             {/* Technical Stack Matrix (Current Stack Design Integrated) */}
             <div className="space-y-6 pt-2">
-              <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted text-right">
+              <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted text-center lg:text-right">
                 Technical Stack Matrix
               </div>
 
@@ -439,7 +866,7 @@ export default function App() {
                       key={category}
                       className="w-full md:w-[calc(50%-1rem)] lg:w-[calc((100%-4rem)/3)] space-y-3.5"
                     >
-                      <h4 className="font-display text-sm font-semibold tracking-tight text-ink-primary">
+                      <h4 className="font-display text-sm font-semibold tracking-tight text-ink-primary text-center lg:text-left">
                         {category}
                       </h4>
 
@@ -466,119 +893,326 @@ export default function App() {
             </div>
           </div>
         </section>
+        )}
 
-        {/* 5. EXPERIENCES & FIELD EVENTS */}
-        <ExperienceSection />
+        {/* 5. EXPERIENCES & FIELD EVENTS (PREVIEW ON HOME, FULL MODULE PAGE WHEN OPENED) */}
+        {activeView === 'home' && (
+          <ExperienceSection
+            previewOnly
+            onViewMore={() => openView('experience')}
+          />
+        )}
+        {activeView === 'experience' && <ExperienceSection />}
 
-        {/* 6B. CONTACT, PROFILES & PDF CV SECTION */}
+        {/* 6. CONTACT & CV SECTION (HOME SCROLL + INDEPENDENT MODULE PAGE) */}
+        {(activeView === 'home' || activeView === 'contact') && (
         <section
           id="contact"
-          className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 bg-bg-surface border-b border-line scroll-mt-16"
+          className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 min-h-[calc(100svh-4rem)] flex flex-col justify-center bg-bg-surface/60 border-b border-line scroll-mt-16"
         >
-          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Left Column: Direct Gmail Redirect & Copy */}
-            <div className="lg:col-span-6 space-y-6">
-              <div className="space-y-4">
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-ink-primary">
-                  Let&apos;s build practical software together.
-                </h2>
-                <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                  Open to software engineering roles, OJT/internships, full-stack collaborations,
-                  and applied AI projects. Reach out directly via Gmail below.
-                </p>
+          <div className="max-w-[1200px] w-full mx-auto space-y-8 sm:space-y-10">
+            {/* Centered Header */}
+            <div className="text-center space-y-3 max-w-2xl mx-auto">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-line bg-bg-primary/90 font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-secondary">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span>Connect &amp; Collaborate</span>
               </div>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.1] text-ink-primary">
+                Contact &amp; CV
+              </h2>
+              <p className="font-sans text-sm sm:text-[15px] leading-relaxed text-ink-secondary">
+                Have an idea you want built right? Let&apos;s turn it into fast, reliable software - OJT ready and open for freelance builds, collaborations, or software developer roles.
+              </p>
+            </div>
 
-              <div className="space-y-2.5">
-                <div className="font-mono text-[11px] text-ink-muted uppercase">
-                  DIRECT GMAIL COMPOSE
+            {/* 2-Column Balanced Grid: CV (LEFT on Web, BOTTOM on Mobile) & FORM (RIGHT on Web, TOP on Mobile) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+              {/* Curriculum Vitae Card */}
+              <div className="order-2 lg:order-1 lg:col-span-6 rounded-2xl border border-line bg-bg-primary p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-center sm:text-left">
+                  <h3 className="font-display text-lg font-semibold tracking-[-0.015em] text-ink-primary">
+                    Curriculum Vitae
+                  </h3>
+
+                  <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+                    <a
+                      href={PROFILE.resumePdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs font-semibold transition-colors whitespace-nowrap"
+                    >
+                      <span>Preview CV</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href={PROFILE.resumePdfUrl}
+                      download="Olsen_Nathaniel_Cafino_CV.pdf"
+                      className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl border border-line bg-bg-surface hover:bg-bg-subtle font-mono text-xs font-medium text-ink-primary transition-colors whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </a>
+                  </div>
                 </div>
-                <div className="flex flex-col sm:flex-row items-stretch border border-line bg-bg-primary">
+
+                {/* Live Embedded PDF Preview (Desktop only for cleaner mobile UX) */}
+                <div className="hidden lg:block flex-1 min-h-[360px] rounded-xl border border-line bg-bg-surface overflow-hidden">
+                  <iframe
+                    src={`${PROFILE.resumePdfUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+                    title="Olsen Nathaniel Cafino CV Preview"
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full min-h-[360px] border-0 bg-white"
+                  />
+                </div>
+
+                {/* Centered Colored Social & Email Links */}
+                <div className="pt-1 flex flex-wrap items-center justify-center gap-6 font-mono text-xs text-ink-secondary">
+                  <a
+                    href={PROFILE.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-1.5 hover:text-ink-primary transition-colors"
+                  >
+                    <LinkedInMark className="w-4 h-4 text-[#0A66C2] transition-transform duration-200 group-hover:scale-110" />
+                    <span>LinkedIn</span>
+                  </a>
+                  <a
+                    href={PROFILE.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-1.5 hover:text-ink-primary transition-colors"
+                  >
+                    <GitHubMark className="w-4 h-4 text-ink-primary transition-transform duration-200 group-hover:scale-110" />
+                    <span>GitHub</span>
+                  </a>
                   <a
                     href={gmailComposeUrl}
                     target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 px-3.5 py-3 font-mono text-xs text-ink-primary hover:underline truncate inline-flex items-center gap-2"
-                    title="Open Gmail compose"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-1.5 hover:text-ink-primary transition-colors"
                   >
-                    <Mail className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{PROFILE.email}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-ink-muted shrink-0 ml-auto" />
+                    <Mail className="w-4 h-4 text-[#EA4335] transition-transform duration-200 group-hover:scale-110" />
+                    <span>Email</span>
                   </a>
-                  <div className="flex border-t sm:border-t-0 sm:border-l border-line shrink-0">
-                    <a
-                      href={gmailComposeUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex-1 sm:flex-initial justify-center px-4 py-2.5 sm:py-0 bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                </div>
+              </div>
+
+              {/* Send a Message Card */}
+              <form
+                onSubmit={handleSendMessage}
+                noValidate
+                className="order-1 lg:order-2 lg:col-span-6 rounded-2xl border border-line bg-bg-primary p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-sm"
+              >
+                <div className="space-y-3.5">
+                  <div className="space-y-1">
+                    <h3 className="font-display text-lg font-semibold tracking-[-0.015em] text-ink-primary">
+                      Send a Message
+                    </h3>
+                    <p className="font-sans text-xs sm:text-[13px] text-ink-secondary">
+                      Have a project, collaboration, or opportunity? Drop me a line directly.
+                    </p>
+                  </div>
+
+                  {formErrors.submit && (
+                    <div
+                      role="alert"
+                      className="px-3.5 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-500 font-sans text-xs sm:text-[13px]"
                     >
-                      <span>Open Gmail</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleCopyEmail}
-                      className="px-4 py-2.5 sm:py-0 border-l border-line bg-bg-primary hover:bg-bg-subtle text-ink-primary font-mono text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      {formErrors.submit}
+                    </div>
+                  )}
+
+                  {formSubmitted && (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-sans text-xs sm:text-[13px]"
                     >
-                      {emailCopied ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Copy</span>
-                        </>
+                      <Check className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>
+                        {formSubmitted === 'sent'
+                          ? "Message sent! Thanks for reaching out — I'll get back to you soon."
+                          : 'Message validated locally (no email endpoint configured yet).'}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="space-y-2.5">
+                    <div className="space-y-1">
+                      <label htmlFor="contact-name" className="block font-sans text-xs font-medium text-ink-primary">
+                        Your Name <span className="text-rose-500" aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="contact-name"
+                        type="text"
+                        required
+                        aria-invalid={Boolean(formErrors.name)}
+                        aria-describedby={formErrors.name ? 'contact-name-error' : undefined}
+                        value={contactName}
+                        onChange={(e) => {
+                          setContactName(e.target.value);
+                          if (formErrors.name) setFormErrors((prev) => ({ ...prev, name: undefined }));
+                          if (formSubmitted) setFormSubmitted(null);
+                        }}
+                        className={`w-full h-10 px-3.5 rounded-xl border bg-bg-surface/80 font-sans text-sm text-ink-primary focus:outline-none transition-colors ${
+                          formErrors.name
+                            ? 'border-rose-500/80 focus:border-rose-500'
+                            : 'border-line focus:border-emerald-500/60'
+                        }`}
+                      />
+                      {formErrors.name && (
+                        <p id="contact-name-error" role="alert" className="font-sans text-[11px] text-rose-500">
+                          {formErrors.name}
+                        </p>
                       )}
-                    </button>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="contact-email" className="block font-sans text-xs font-medium text-ink-primary">
+                        Your Email <span className="text-rose-500" aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        required
+                        aria-invalid={Boolean(formErrors.email)}
+                        aria-describedby={formErrors.email ? 'contact-email-error' : undefined}
+                        value={contactEmail}
+                        onChange={(e) => {
+                          setContactEmail(e.target.value);
+                          if (formErrors.email) setFormErrors((prev) => ({ ...prev, email: undefined }));
+                          if (formSubmitted) setFormSubmitted(null);
+                        }}
+                        className={`w-full h-10 px-3.5 rounded-xl border bg-bg-surface/80 font-sans text-sm text-ink-primary focus:outline-none transition-colors ${
+                          formErrors.email
+                            ? 'border-rose-500/80 focus:border-rose-500'
+                            : 'border-line focus:border-emerald-500/60'
+                        }`}
+                      />
+                      {formErrors.email && (
+                        <p id="contact-email-error" role="alert" className="font-sans text-[11px] text-rose-500">
+                          {formErrors.email}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="contact-subject" className="block font-sans text-xs font-medium text-ink-primary">
+                        Subject <span className="text-rose-500" aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="contact-subject"
+                        type="text"
+                        required
+                        aria-invalid={Boolean(formErrors.subject)}
+                        aria-describedby={formErrors.subject ? 'contact-subject-error' : undefined}
+                        value={contactSubject}
+                        onChange={(e) => {
+                          setContactSubject(e.target.value);
+                          if (formErrors.subject) setFormErrors((prev) => ({ ...prev, subject: undefined }));
+                          if (formSubmitted) setFormSubmitted(null);
+                        }}
+                        className={`w-full h-10 px-3.5 rounded-xl border bg-bg-surface/80 font-sans text-sm text-ink-primary focus:outline-none transition-colors ${
+                          formErrors.subject
+                            ? 'border-rose-500/80 focus:border-rose-500'
+                            : 'border-line focus:border-emerald-500/60'
+                        }`}
+                      />
+                      {formErrors.subject && (
+                        <p id="contact-subject-error" role="alert" className="font-sans text-[11px] text-rose-500">
+                          {formErrors.subject}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="contact-message" className="block font-sans text-xs font-medium text-ink-primary">
+                        Message <span className="text-rose-500" aria-hidden="true">*</span>
+                      </label>
+                      <textarea
+                        id="contact-message"
+                        rows={5}
+                        required
+                        aria-invalid={Boolean(formErrors.message)}
+                        aria-describedby={formErrors.message ? 'contact-message-error' : undefined}
+                        value={contactMessage}
+                        onChange={(e) => {
+                          setContactMessage(e.target.value);
+                          if (formErrors.message) setFormErrors((prev) => ({ ...prev, message: undefined }));
+                          if (formSubmitted) setFormSubmitted(null);
+                        }}
+                        className={`w-full px-3.5 py-2.5 rounded-xl border bg-bg-surface/80 font-sans text-sm text-ink-primary focus:outline-none transition-colors resize-none ${
+                          formErrors.message
+                            ? 'border-rose-500/80 focus:border-rose-500'
+                            : 'border-line focus:border-emerald-500/60'
+                        }`}
+                      />
+                      {formErrors.message && (
+                        <p id="contact-message-error" role="alert" className="font-sans text-[11px] text-rose-500">
+                          {formErrors.message}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Right Column: Resume PDF */}
-            <div className="lg:col-span-6 space-y-4 lg:self-end">
-              <div className="font-mono text-[11px] text-ink-muted uppercase">
-                CURRICULUM VITAE
-              </div>
-
-              {/* Resume in PDF Format (CV) Block */}
-              <div className="p-4 border border-line bg-bg-primary flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 shrink-0 border border-line bg-bg-surface flex items-center justify-center">
-                    <FileText className="w-4 h-4 text-ink-primary" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-mono text-xs font-semibold text-ink-primary truncate">
-                      Resume / Curriculum Vitae
+                <div className="space-y-1">
+                  {TURNSTILE_SITE_KEY ? (
+                    <TurnstileWidget
+                      siteKey={TURNSTILE_SITE_KEY}
+                      isDark={isDark}
+                      resetSignal={turnstileReset}
+                      onVerify={handleTurnstileVerify}
+                      onExpire={handleTurnstileExpire}
+                    />
+                  ) : (
+                    <div className="w-full max-w-[300px] h-[65px] rounded-xl border border-line bg-bg-surface/80 px-3.5 flex items-center justify-between gap-3 select-none">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="w-5 h-5 rounded border border-line-strong/30 bg-bg-primary shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="font-sans text-xs font-medium text-ink-secondary truncate">
+                          Verify you are human
+                        </span>
+                      </div>
+                      <div className="text-right shrink-0 leading-tight">
+                        <div className="font-display text-[10px] font-semibold tracking-tight text-ink-primary">
+                          CLOUDFLARE
+                        </div>
+                        <div className="font-mono text-[9px] text-ink-muted">
+                          Turnstile
+                        </div>
+                      </div>
                     </div>
-                    <div className="font-mono text-[10px] text-ink-muted truncate">
-                      PDF FORMAT · OLSEN_NATHANIEL_CAFINO_CV.PDF
-                    </div>
-                  </div>
+                  )}
+                  {formErrors.turnstile && (
+                    <p role="alert" className="font-sans text-[11px] text-rose-500">
+                      {formErrors.turnstile}
+                    </p>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
                   <button
-                    type="button"
-                    onClick={() => setResumeOpen(true)}
-                    className="px-3 py-1.5 border border-line bg-bg-surface hover:bg-bg-subtle font-mono text-xs text-ink-primary transition-colors cursor-pointer"
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-mono text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
                   >
-                    Preview
+                    <span>{isSubmitting ? 'Sending...' : 'Send Message'}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
-                  <a
-                    href={PROFILE.resumePdfUrl}
-                    download="Olsen_Nathaniel_Cafino_CV.pdf"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs transition-colors"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>PDF</span>
-                  </a>
+
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 font-mono text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                    <Check className="w-3 h-3" />
+                    <span>Form ready</span>
+                  </span>
                 </div>
-              </div>
+              </form>
             </div>
           </div>
         </section>
+        )}
       </main>
 
       {/* MINIMAL COLOPHON FOOTER */}

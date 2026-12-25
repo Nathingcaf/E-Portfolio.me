@@ -1,5 +1,14 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, Award, FileCheck2, LayoutGrid, Rows3 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  Award,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  FileCheck2,
+  LayoutGrid,
+  Rows3,
+} from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 
 type ExperienceTabId = 'events' | 'honors' | 'certificates';
@@ -17,7 +26,6 @@ interface FieldEvent {
   location: string;
   badge: string;
   title: React.ReactNode;
-  titleText: string;
   role: string;
   description: string;
   images: FieldEventImage[];
@@ -35,7 +43,6 @@ const FIELD_EVENTS: FieldEvent[] = [
     date: 'DECEMBER 2026',
     location: 'Foundation University Paws Place',
     badge: 'EXHIBITION',
-    titleText: 'UTP Innovation Exhibit · Universiti Teknologi PETRONAS (Malaysia)',
     title: (
       <>
         UTP Innovation Exhibit ·{' '}
@@ -62,11 +69,45 @@ const FIELD_EVENTS: FieldEvent[] = [
     sectionWash: 'rgba(16, 185, 129, 0.07)',
   },
   {
+    id: 'creative-tour-2026',
+    date: 'OCTOBER 2026',
+    location: 'Foundation University Main Campus',
+    badge: 'CREATIVE TOUR',
+    title: (
+      <>
+        Creative Tour 2026 ·{' '}
+        <span className="text-rose-600 dark:text-rose-400">
+          DepEd, CHED &amp; TESDA
+        </span>
+      </>
+    ),
+    role: 'Co-Founder / Presenter · Team DevIn (OvaLens)',
+    description:
+      'Foundation University hosted national education leaders from DepEd, CHED, and TESDA—led by Secretary Kiko Benitez—for an interactive tour showcasing art, design, culture, and innovation. We demonstrated OvaLens live to the delegates, showing how a multi-disciplinary learning approach prepares students for real-world impact.',
+    images: [
+      {
+        url: '/images/experience/creative-tour-demo.jpg',
+        alt: 'Presenting OvaLens live to DepEd, CHED, and TESDA delegates during Creative Tour 2026',
+        className: 'object-cover object-center',
+      },
+      {
+        url: '/images/experience/creative-tour-group.jpg',
+        alt: 'Creative Tour 2026 group photo with Secretary Kiko Benitez and delegates at Foundation University',
+        className: 'object-cover object-center',
+      },
+    ],
+    postUrl: 'https://www.facebook.com/share/p/1AEWxAPiRT/',
+    accent: '#e11d48',
+    accentBg: 'rgba(225, 29, 72, 0.13)',
+    ambientGlow: 'rgba(245, 158, 11, 0.16)',
+    cardHoverShadow: '0 18px 40px -18px rgba(225, 29, 72, 0.42)',
+    sectionWash: 'rgba(225, 29, 72, 0.06)',
+  },
+  {
     id: 'ecsl-induction',
     date: 'OCTOBER 2024',
     location: 'Foundation University',
     badge: 'STUDENT COUNCIL',
-    titleText: 'ECSL Executive Council Induction & Election',
     title: 'ECSL Executive Council Induction & Election',
     role: 'Elected Secretary · 1-Year Term · College of Computer Studies',
     description:
@@ -90,7 +131,6 @@ const FIELD_EVENTS: FieldEvent[] = [
     date: 'MAY 2025',
     location: 'Foundation University',
     badge: 'LEADERSHIP & HONORS',
-    titleText: 'CCS Year-End Party 2025: Leadership Report & Honors Ceremony',
     title: 'CCS Year-End Party 2025: Leadership Report & Honors Ceremony',
     role: 'Secretary (ECSL) · College of Computer Studies',
     description:
@@ -116,10 +156,10 @@ const FIELD_EVENTS: FieldEvent[] = [
   },
 ];
 
-const TABS: { id: ExperienceTabId; num: string; label: string }[] = [
-  { id: 'events', num: '01', label: 'Experience & Events' },
-  { id: 'honors', num: '02', label: 'Honors' },
-  { id: 'certificates', num: '03', label: 'Certificates' },
+const TABS: { id: ExperienceTabId; label: string }[] = [
+  { id: 'events', label: 'Experience & Events' },
+  { id: 'honors', label: 'Honors' },
+  { id: 'certificates', label: 'Certificates' },
 ];
 
 const TAB_HEADERS: Record<
@@ -142,19 +182,135 @@ const TAB_HEADERS: Record<
   },
 };
 
-export const ExperienceSection: React.FC = () => {
+const EventMediaFrame: React.FC<{
+  images: FieldEventImage[];
+  variant: 'grid' | 'list';
+}> = ({ images, variant }) => {
+  const [idx, setIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const hasMultiple = images.length > 1;
+
+  useEffect(() => {
+    if (!hasMultiple || paused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const timer = window.setInterval(() => {
+      setIdx((prev) => (prev + 1) % images.length);
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, [hasMultiple, paused, images.length]);
+
+  const goPrev = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIdx((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  const goNext = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIdx((prev) => (prev + 1) % images.length);
+  };
+
+  return (
+    <div
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className={
+        variant === 'grid'
+          ? 'relative aspect-[16/8.5] w-full overflow-hidden bg-bg-subtle'
+          : 'relative md:col-span-5 min-h-[200px] overflow-hidden bg-bg-subtle'
+      }
+    >
+      {images.map((img, i) => {
+        const isActive = i === idx;
+        return (
+          <img
+            key={img.url}
+            src={img.url}
+            alt={img.alt}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+            aria-hidden={!isActive}
+            className={`${
+              variant === 'list' ? 'absolute inset-0' : i === 0 ? 'relative' : 'absolute inset-0'
+            } w-full h-full ${img.className ?? 'object-cover object-center'} block transition-all duration-400 ease-in-out motion-reduce:transition-none ${
+              isActive
+                ? 'opacity-100 z-[1] group-hover:scale-[1.03]'
+                : 'opacity-0 z-0 pointer-events-none'
+            }`}
+          />
+        );
+      })}
+
+      {hasMultiple && (
+        <>
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous photo"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next photo"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/45 backdrop-blur-xs">
+            {images.map((img, i) => (
+              <button
+                key={img.url}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIdx(i);
+                }}
+                aria-label={`View photo ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  i === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/80'
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+interface ExperienceSectionProps {
+  previewOnly?: boolean;
+  onViewMore?: () => void;
+  topSlot?: React.ReactNode;
+}
+
+const CERTIFICATES_COUNT = 0;
+
+export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
+  previewOnly = false,
+  onViewMore,
+  topSlot,
+}) => {
   const [activeTab, setActiveTab] = useState<ExperienceTabId>('events');
   const [layoutMode, setLayoutMode] = useState<EventsLayoutMode>('bento');
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
 
-  const activeHeader = TAB_HEADERS[activeTab];
-
+  const visibleEvents = previewOnly ? FIELD_EVENTS.slice(0, 2) : FIELD_EVENTS;
+  const effectiveTab: ExperienceTabId = previewOnly ? 'events' : activeTab;
+  const activeHeader = TAB_HEADERS[effectiveTab];
   const ambientEvent =
-    FIELD_EVENTS.find((ev) => ev.id === hoveredEventId) ?? null;
+    visibleEvents.find((ev) => ev.id === hoveredEventId) ?? null;
 
-  const utpEvent = FIELD_EVENTS[0];
-  const inductionEvent = FIELD_EVENTS[1];
-  const yearEndEvent = FIELD_EVENTS[2];
+  const counts: Record<ExperienceTabId, number> = {
+    events: FIELD_EVENTS.length,
+    honors: PROFILE.honors.length,
+    certificates: CERTIFICATES_COUNT,
+  };
 
   const getCardStyle = (ev: FieldEvent): React.CSSProperties => {
     const isHovered = hoveredEventId === ev.id;
@@ -170,18 +326,21 @@ export const ExperienceSection: React.FC = () => {
       id="experience"
       style={{
         backgroundColor:
-          activeTab === 'events' && ambientEvent ? ambientEvent.sectionWash : undefined,
+          effectiveTab === 'events' && ambientEvent ? ambientEvent.sectionWash : undefined,
         backgroundImage:
-          activeTab === 'events' && ambientEvent
+          effectiveTab === 'events' && ambientEvent
             ? `radial-gradient(ellipse 70% 55% at 75% 20%, ${ambientEvent.ambientGlow}, transparent 70%)`
             : undefined,
       }}
-      className="px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-20 border-b border-line scroll-mt-16 transition-colors duration-500"
+      className={`px-4 sm:px-6 lg:px-8 ${
+        previewOnly ? 'py-12 sm:py-16 lg:py-20' : 'py-8 sm:py-10 lg:py-12'
+      } min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line scroll-mt-16 transition-colors duration-500`}
     >
-      <div className="max-w-[1200px] mx-auto space-y-6 sm:space-y-7">
+      <div className={`max-w-[1200px] w-full mx-auto ${previewOnly ? 'space-y-6 sm:space-y-7' : 'space-y-4 sm:space-y-5'}`}>
+        {topSlot}
         {/* Dynamic Header + Layout Toggle */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div key={activeTab} className="project-stage-enter space-y-1.5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-center sm:text-left items-center">
+          <div key={effectiveTab} className="project-stage-enter space-y-1.5">
             <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
               {activeHeader.eyebrow}
             </div>
@@ -189,17 +348,54 @@ export const ExperienceSection: React.FC = () => {
               {activeHeader.title}
             </h2>
             {activeHeader.subtitle && (
-              <p className="font-sans text-sm sm:text-[15px] leading-relaxed text-ink-secondary max-w-3xl">
+              <p className="font-sans text-sm sm:text-[15px] leading-relaxed text-ink-secondary max-w-3xl mx-auto sm:mx-0">
                 {activeHeader.subtitle}
               </p>
             )}
           </div>
 
-          {activeTab === 'events' && (
+          {previewOnly && (
+            <div className="flex flex-col items-center sm:items-end gap-2 shrink-0 self-center sm:self-end">
+              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 font-sans text-[11px] text-ink-secondary">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-line bg-bg-primary/85">
+                  <Calendar className="w-3 h-3 text-ink-muted" aria-hidden="true" />
+                  <span>Events</span>
+                  <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-bg-subtle text-ink-primary leading-none">
+                    {counts.events}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-line bg-bg-primary/85">
+                  <Award className="w-3 h-3 text-ink-muted" aria-hidden="true" />
+                  <span>Honors &amp; Awards</span>
+                  <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-bg-subtle text-ink-primary leading-none">
+                    {counts.honors}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-line bg-bg-primary/85">
+                  <FileCheck2 className="w-3 h-3 text-ink-muted" aria-hidden="true" />
+                  <span>Certificates</span>
+                  <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-bg-subtle text-ink-primary leading-none">
+                    {counts.certificates}
+                  </span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={onViewMore}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-full border border-emerald-500/45 bg-emerald-500/12 hover:bg-emerald-500/20 font-display text-xs sm:text-[13px] font-semibold text-emerald-700 dark:text-emerald-300 shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+              >
+                <span>View All Events, Honors &amp; Certificates</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {!previewOnly && activeTab === 'events' && (
             <div
               role="group"
               aria-label="Events layout view"
-              className="inline-flex items-center gap-1 p-1 rounded-xl border border-line bg-bg-primary/80 shrink-0 self-start sm:self-end"
+              className="inline-flex items-center gap-1 p-1 rounded-xl border border-line bg-bg-primary/80 shrink-0 self-center sm:self-end"
             >
               <button
                 type="button"
@@ -233,65 +429,65 @@ export const ExperienceSection: React.FC = () => {
           )}
         </div>
 
-        {/* 3-Tab Segmented Switcher */}
-        <div
-          role="tablist"
-          aria-label="Experience categories"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:gap-3"
-        >
-          {TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative rounded-xl border px-4 py-3 flex items-center justify-center gap-2.5 cursor-pointer transition-all duration-200 ${
-                  active
-                    ? 'border-emerald-500/70 bg-emerald-500/10 text-ink-primary shadow-sm'
-                    : 'border-line bg-bg-primary/70 text-ink-secondary hover:bg-bg-primary hover:text-ink-primary hover:border-line-strong/30'
-                }`}
-              >
-                <span className="font-display text-xs sm:text-sm font-semibold tracking-[-0.01em]">
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* TAB 01: 3 MAJOR EVENTS — BENTO GRID */}
-        {activeTab === 'events' && layoutMode === 'bento' && (
+        {/* 3-Tab Segmented Switcher with Full Names & Live Counts (zero truncation on mobile) */}
+        {!previewOnly && (
           <div
-            className="project-stage-enter space-y-4"
-            onMouseLeave={() => setHoveredEventId(null)}
+            role="tablist"
+            aria-label="Experience categories"
+            className="flex flex-wrap justify-center sm:grid sm:grid-cols-3 gap-2 lg:gap-3"
           >
-            {/* Row 1: UTP (7 cols) + ECSL Induction (5 cols) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              {[
-                { ev: utpEvent, col: 'lg:col-span-7', aspect: 'aspect-[16/9]' },
-                { ev: inductionEvent, col: 'lg:col-span-5', aspect: 'aspect-[4/3] lg:aspect-[1/0.78]' },
-              ].map(({ ev, col, aspect }) => (
+            {TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative rounded-xl border px-3.5 sm:px-4 py-2.5 flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 ${
+                    active
+                      ? 'border-emerald-500/70 bg-emerald-500/10 text-ink-primary shadow-sm'
+                      : 'border-line bg-bg-primary/65 opacity-80 hover:opacity-100 text-ink-secondary hover:bg-bg-primary hover:text-ink-primary hover:border-line-strong/30'
+                  }`}
+                >
+                  <span className="font-display text-xs sm:text-sm font-semibold tracking-[-0.01em] whitespace-nowrap">
+                    {tab.label}
+                  </span>
+                  <span
+                    className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 leading-none ${
+                      active
+                        ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-bg-subtle text-ink-muted'
+                    }`}
+                  >
+                    {counts[tab.id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Dynamic Tab Stage */}
+        <div className="flex flex-col">
+          {/* TAB 01: EVENTS — UNIFORM 2x2 GRID (OR FIRST 2 IN PREVIEW) */}
+          {effectiveTab === 'events' && (previewOnly || layoutMode === 'bento') && (
+            <div
+              className={`project-stage-enter grid grid-cols-1 lg:grid-cols-2 ${previewOnly ? 'gap-5' : 'gap-4'} items-stretch`}
+              onMouseLeave={() => setHoveredEventId(null)}
+            >
+              {visibleEvents.map((ev) => (
                 <article
                   key={ev.id}
                   onMouseEnter={() => setHoveredEventId(ev.id)}
                   onFocus={() => setHoveredEventId(ev.id)}
                   style={getCardStyle(ev)}
-                  className={`${col} group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden flex flex-col transition-all duration-300 ease-out hover:-translate-y-0.5`}
+                  className="group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden flex flex-col transition-all duration-300 ease-out hover:-translate-y-0.5"
                 >
-                  <div className={`${aspect} w-full overflow-hidden bg-bg-subtle`}>
-                    <img
-                      src={ev.images[0].url}
-                      alt={ev.images[0].alt}
-                      loading="lazy"
-                      decoding="async"
-                      className={`w-full h-full ${ev.images[0].className ?? 'object-cover object-center'} block transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
-                    />
-                  </div>
+                  <EventMediaFrame images={ev.images} variant="grid" />
 
-                  <div className="p-4 sm:p-5 flex flex-col gap-2.5 flex-1">
+                  <div className={`${previewOnly ? 'p-5 gap-2.5' : 'p-4 gap-2'} flex flex-col flex-1`}>
                     <div className="flex items-center justify-between gap-2 min-w-0">
                       <span className="font-mono text-[10px] text-ink-muted truncate">
                         {ev.date} · {ev.location}
@@ -324,7 +520,7 @@ export const ExperienceSection: React.FC = () => {
                       <a
                         href={ev.postUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 font-sans text-xs font-medium text-emerald-700 dark:text-emerald-300 transition-colors"
                       >
                         <span>View Post</span>
@@ -335,199 +531,148 @@ export const ExperienceSection: React.FC = () => {
                 </article>
               ))}
             </div>
+          )}
 
-            {/* Row 2: CCS Year-End Party (Merged Dual-Photo Showcase) */}
-            <article
-              onMouseEnter={() => setHoveredEventId(yearEndEvent.id)}
-              onFocus={() => setHoveredEventId(yearEndEvent.id)}
-              style={getCardStyle(yearEndEvent)}
-              className="group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch transition-all duration-300 ease-out hover:-translate-y-0.5"
+          {/* TAB 01: 4 MAJOR EVENTS — COMPACT LIST VIEW */}
+          {!previewOnly && activeTab === 'events' && layoutMode === 'list' && (
+            <div
+              className="project-stage-enter space-y-4"
+              onMouseLeave={() => setHoveredEventId(null)}
             >
-              <div className="lg:col-span-7 grid grid-cols-2 gap-1 bg-bg-subtle min-h-[220px]">
-                {yearEndEvent.images.map((img) => (
-                  <div key={img.url} className="relative overflow-hidden min-h-[220px]">
-                    <img
-                      src={img.url}
-                      alt={img.alt}
-                      loading="lazy"
-                      decoding="async"
-                      className={`lg:absolute lg:inset-0 w-full h-full ${img.className ?? 'object-cover object-center'} block transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-center gap-2.5">
-                <div className="flex items-center justify-between gap-2 min-w-0">
-                  <span className="font-mono text-[10px] text-ink-muted truncate">
-                    {yearEndEvent.date} · {yearEndEvent.location}
-                  </span>
-                  <span
-                    className="font-mono text-[9.5px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 whitespace-nowrap"
-                    style={{
-                      borderColor: `${yearEndEvent.accent}66`,
-                      backgroundColor: yearEndEvent.accentBg,
-                      color: yearEndEvent.accent,
-                    }}
-                  >
-                    {yearEndEvent.badge}
-                  </span>
-                </div>
-
-                <h3 className="font-display text-base sm:text-[17px] font-semibold tracking-[-0.015em] text-ink-primary leading-snug">
-                  {yearEndEvent.title}
-                </h3>
-
-                <div className="font-sans text-xs font-medium text-ink-secondary">
-                  {yearEndEvent.role}
-                </div>
-
-                <p className="font-display text-xs sm:text-[13px] text-ink-secondary leading-[1.6]">
-                  {yearEndEvent.description}
-                </p>
-
-                <div className="pt-1 flex items-center">
-                  <a
-                    href={yearEndEvent.postUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 font-sans text-xs font-medium text-emerald-700 dark:text-emerald-300 transition-colors"
-                  >
-                    <span>View Post</span>
-                    <ArrowUpRight className="w-3 h-3" />
-                  </a>
-                </div>
-              </div>
-            </article>
-          </div>
-        )}
-
-        {/* TAB 01: 3 MAJOR EVENTS — COMPACT LIST VIEW */}
-        {activeTab === 'events' && layoutMode === 'list' && (
-          <div
-            className="project-stage-enter space-y-4"
-            onMouseLeave={() => setHoveredEventId(null)}
-          >
-            {FIELD_EVENTS.map((ev) => (
-              <article
-                key={ev.id}
-                onMouseEnter={() => setHoveredEventId(ev.id)}
-                onFocus={() => setHoveredEventId(ev.id)}
-                style={getCardStyle(ev)}
-                className="group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch transition-all duration-300 ease-out hover:-translate-y-0.5"
-              >
-                <div
-                  className={`md:col-span-5 bg-bg-subtle min-h-[200px] ${
-                    ev.images.length > 1 ? 'grid grid-cols-2 gap-1' : 'relative overflow-hidden'
-                  }`}
+              {FIELD_EVENTS.map((ev) => (
+                <article
+                  key={ev.id}
+                  onMouseEnter={() => setHoveredEventId(ev.id)}
+                  onFocus={() => setHoveredEventId(ev.id)}
+                  style={getCardStyle(ev)}
+                  className="group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch transition-all duration-300 ease-out hover:-translate-y-0.5"
                 >
-                  {ev.images.map((img) => (
-                    <div
-                      key={img.url}
-                      className="relative overflow-hidden min-h-[200px] w-full h-full"
-                    >
-                      <img
-                        src={img.url}
-                        alt={img.alt}
-                        loading="lazy"
-                        decoding="async"
-                        className={`md:absolute md:inset-0 w-full h-full ${img.className ?? 'object-cover object-center'} block transition-transform duration-500 ease-out group-hover:scale-[1.03]`}
-                      />
+                  <EventMediaFrame images={ev.images} variant="list" />
+
+                  <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-center gap-2">
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <span className="font-mono text-[10px] text-ink-muted truncate">
+                        {ev.date} · {ev.location}
+                      </span>
+                      <span
+                        className="font-mono text-[9.5px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 whitespace-nowrap"
+                        style={{
+                          borderColor: `${ev.accent}66`,
+                          backgroundColor: ev.accentBg,
+                          color: ev.accent,
+                        }}
+                      >
+                        {ev.badge}
+                      </span>
                     </div>
-                  ))}
-                </div>
 
-                <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-center gap-2">
-                  <div className="flex items-center justify-between gap-2 min-w-0">
-                    <span className="font-mono text-[10px] text-ink-muted truncate">
-                      {ev.date} · {ev.location}
-                    </span>
-                    <span
-                      className="font-mono text-[9.5px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 whitespace-nowrap"
+                    <h3 className="font-display text-base sm:text-lg font-semibold tracking-[-0.015em] text-ink-primary leading-snug">
+                      {ev.title}
+                    </h3>
+
+                    <div className="font-sans text-xs font-medium text-ink-secondary">
+                      {ev.role}
+                    </div>
+
+                    <p className="font-display text-xs sm:text-[13px] text-ink-secondary leading-[1.6]">
+                      {ev.description}
+                    </p>
+
+                    <div className="pt-1 flex items-center">
+                      <a
+                        href={ev.postUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 font-sans text-xs font-medium text-emerald-700 dark:text-emerald-300 transition-colors"
+                      >
+                        <span>View Post</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          {/* TAB 02: HONORS */}
+          {!previewOnly && activeTab === 'honors' && (
+            <div className="project-stage-enter py-4 sm:py-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {PROFILE.honors.map((honor, idx) => {
+                  const isPresident = idx === 0;
+                  const accent = isPresident ? '#f59e0b' : '#3b82f6';
+                  const accentSoft = isPresident
+                    ? 'rgba(245, 158, 11, 0.14)'
+                    : 'rgba(59, 130, 246, 0.14)';
+                  const accentBorder = isPresident
+                    ? 'rgba(245, 158, 11, 0.45)'
+                    : 'rgba(59, 130, 246, 0.45)';
+                  const accentTextClass = isPresident
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-blue-600 dark:text-blue-400';
+
+                  return (
+                    <div
+                      key={honor}
                       style={{
-                        borderColor: `${ev.accent}66`,
-                        backgroundColor: ev.accentBg,
-                        color: ev.accent,
+                        backgroundImage: `radial-gradient(circle at 90% 10%, ${accentSoft}, transparent 60%), linear-gradient(155deg, ${accentSoft} 0%, transparent 55%)`,
                       }}
+                      className="rounded-2xl border border-line bg-bg-primary/85 p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl dark:hover:shadow-black/45"
                     >
-                      {ev.badge}
-                    </span>
-                  </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <div
+                          style={{
+                            backgroundColor: accentSoft,
+                            borderColor: accentBorder,
+                            color: accent,
+                          }}
+                          className="w-11 h-11 rounded-xl border flex items-center justify-center"
+                        >
+                          <Award className="w-5 h-5" strokeWidth={1.8} />
+                        </div>
+                        <span
+                          style={{
+                            backgroundColor: accentSoft,
+                            borderColor: accentBorder,
+                          }}
+                          className={`font-mono text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-full border ${accentTextClass}`}
+                        >
+                          Academic Honor
+                        </span>
+                      </div>
+                      <div className="space-y-1.5">
+                        <h3 className="font-display text-xl sm:text-2xl font-semibold tracking-[-0.02em] text-ink-primary">
+                          {honor}
+                        </h3>
+                        <p className="font-display text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                          {PROFILE.school} · College of Computer Studies · Bachelor of Science in Information Technology
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-                  <h3 className="font-display text-base sm:text-lg font-semibold tracking-[-0.015em] text-ink-primary leading-snug">
-                    {ev.title}
-                  </h3>
-
-                  <div className="font-sans text-xs font-medium text-ink-secondary">
-                    {ev.role}
-                  </div>
-
-                  <p className="font-display text-xs sm:text-[13px] text-ink-secondary leading-[1.6]">
-                    {ev.description}
-                  </p>
-
-                  <div className="pt-1 flex items-center">
-                    <a
-                      href={ev.postUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 font-sans text-xs font-medium text-emerald-700 dark:text-emerald-300 transition-colors"
-                    >
-                      <span>View Post</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </a>
-                  </div>
+          {/* TAB 03: CERTIFICATES */}
+          {!previewOnly && activeTab === 'certificates' && (
+            <div className="project-stage-enter py-4 sm:py-6">
+              <div className="min-h-[260px] rounded-2xl border border-dashed border-line bg-bg-primary/70 p-10 sm:p-14 flex flex-col items-center justify-center text-center gap-3.5">
+                <div className="w-12 h-12 rounded-xl border border-line bg-bg-subtle flex items-center justify-center text-ink-secondary">
+                  <FileCheck2 className="w-5 h-5" strokeWidth={1.75} />
                 </div>
-              </article>
-            ))}
-          </div>
-        )}
-
-        {/* TAB 02: HONORS */}
-        {activeTab === 'honors' && (
-          <div className="project-stage-enter grid grid-cols-1 md:grid-cols-2 gap-4">
-            {PROFILE.honors.map((honor, idx) => (
-              <div
-                key={honor}
-                style={{
-                  backgroundImage:
-                    idx === 0
-                      ? 'radial-gradient(circle at 90% 10%, rgba(245, 158, 11, 0.14), transparent 60%)'
-                      : 'radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.14), transparent 60%)',
-                }}
-                className="rounded-2xl border border-line bg-bg-primary/85 p-5 space-y-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <div className="w-10 h-10 rounded-xl border border-line bg-bg-subtle flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                  <Award className="w-5 h-5" strokeWidth={1.75} />
-                </div>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
-                  Academic Honor · 0{idx + 1}
-                </div>
-                <h3 className="font-display text-lg font-semibold tracking-[-0.015em] text-ink-primary">
-                  {honor}
+                <h3 className="font-display text-lg sm:text-xl font-semibold tracking-[-0.015em] text-ink-primary">
+                  Certificates
                 </h3>
-                <p className="font-display text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                  {PROFILE.school} · College of Computer Studies ({PROFILE.degree})
+                <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
+                  Soon · In Progress
                 </p>
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* TAB 03: CERTIFICATES */}
-        {activeTab === 'certificates' && (
-          <div className="project-stage-enter rounded-2xl border border-dashed border-line bg-bg-primary/70 p-10 sm:p-14 flex flex-col items-center justify-center text-center gap-3">
-            <div className="w-12 h-12 rounded-xl border border-line bg-bg-subtle flex items-center justify-center text-ink-secondary">
-              <FileCheck2 className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h3 className="font-display text-base sm:text-lg font-semibold text-ink-primary">
-              Certificates
-            </h3>
-            <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">
-              Soon · In Progress
-            </p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </section>
   );

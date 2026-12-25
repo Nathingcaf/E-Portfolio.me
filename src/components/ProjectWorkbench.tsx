@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, Image as ImageIcon } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, ChevronLeft, ChevronRight, Image as ImageIcon, Lock, Maximize2 } from 'lucide-react';
 import { ProjectItem, TECH_STACK } from '../data/portfolioData';
-import { TechIcon } from './TechIcon';
+import { TechIcon, TechIconKey } from './TechIcon';
 
-const TECH_ICON_BY_NAME = new Map<string, (typeof TECH_STACK)[number]['icon']>(
-  TECH_STACK.map((item) => [item.name.toLowerCase(), item.icon])
-);
+const TECH_ICON_BY_NAME = new Map<string, TechIconKey>([
+  ...TECH_STACK.map((item): [string, TechIconKey] => [item.name.toLowerCase(), item.icon]),
+  ['java swing', 'javaswing'],
+  ['jdbc', 'jdbc'],
+]);
 
 interface ProjectWorkbenchProps {
   projects: ProjectItem[];
@@ -43,15 +46,15 @@ export const PROJECT_THEMES: Record<string, ProjectTheme> = {
     glowBg: 'rgba(102, 139, 97, 0.22)',
     swatches: ['#c7a46e', '#4c5e40', '#668b61', '#51382d', '#45270e'],
   },
-  kasabot: {
-    name: 'KasaBot Rose',
-    accent: '#d93870',
-    accentStrong: '#be185d',
-    sectionBg: 'rgba(217, 56, 112, 0.07)',
-    softBg: 'rgba(217, 56, 112, 0.14)',
-    panelBg: 'rgba(217, 56, 112, 0.10)',
-    glowBg: 'rgba(217, 56, 112, 0.19)',
-    swatches: ['#be185d', '#d93870', '#f472b6', '#fda4af', '#fff1f2'],
+  quorum: {
+    name: 'Civic Royal Blue',
+    accent: '#2563eb',
+    accentStrong: '#1d4ed8',
+    sectionBg: 'rgba(37, 99, 235, 0.08)',
+    softBg: 'rgba(37, 99, 235, 0.14)',
+    panelBg: 'rgba(37, 99, 235, 0.11)',
+    glowBg: 'rgba(37, 99, 235, 0.20)',
+    swatches: ['#0f172a', '#1d4ed8', '#2563eb', '#7dd3fc', '#f8fafc'],
   },
   'kawayan-collective': {
     name: 'Bamboo Palette',
@@ -74,6 +77,7 @@ const WORKBENCH_META: Record<
     cardDesc: string;
     techLine: string;
     logoUrl?: string;
+    locked?: boolean;
     showcaseTabs: ShowcaseTab[];
   }
 > = {
@@ -89,7 +93,7 @@ const WORKBENCH_META: Record<
       {
         number: '01',
         title: 'Candling & Sorting Rig',
-        imageUrl: '/images/Selected_Works/Ovalens/OvaLens_Mechanical.JPG',
+        imageUrl: '/images/Selected_Works/Ovalens/OvaLens_Mechanical.JPG?v=2',
         imageClassName: 'object-cover object-[50%_75%]',
         placeholder:
           'A clean, well-lit photo of the physical candling chamber and 3D-printed conveyor rig showing the NEMA stepper motor, ESP32 setup, and egg cradles in action.',
@@ -120,37 +124,45 @@ const WORKBENCH_META: Record<
       },
     ],
   },
-  kasabot: {
-    eyebrow: 'Independent Build · 100% Typed Routes',
-    cardBadge: 'Systems & Bot',
+  quorum: {
+    cardBadge: 'Full-Stack',
+    cardHook:
+      'What does a transparent, tamper-resistant student council election look like without relying on paper ballots?',
     cardDesc:
-      'Deterministic slash-command router and AI-assisted workflow dispatcher engineered for reliable team automation.',
-    techLine: 'TypeScript · Node.js · Python · OAuth · SQLite · JWT',
-    logoUrl: '/images/logos/kasabot-logo.png?v=4',
+      'Built with Java Swing, JDBC, and MySQL under an MVC/DAO architecture, Quorum streamlines institutional student elections with SHA-256 hashed authentication, admin voter verification, automatic date-driven lifecycle tracking, role-based dashboards, and guided candidacy filing.',
+    techLine: 'Java · Java Swing · JDBC · MySQL',
+    logoUrl: '/images/logos/quorum-logo.png?v=2',
     showcaseTabs: [
       {
         number: '01',
-        title: 'Mobile Translation & Speech UI',
+        title: 'Role-Based Auth Portal',
+        imageUrl: '/images/Selected_Works/Quorum/01_quorum_login.png?v=3',
+        imageClassName: 'object-cover object-center',
         placeholder:
-          'A clean side-by-side mobile mockup of the React Native app showing the KasaBot mascot welcome screen next to an active Cebuano–English translation screen with speech-to-text (STT) input and text-to-speech (TTS) playback controls.',
+          'Split login portal for student voters and administrators featuring role-based access, account verification messaging, and live election lifecycle highlights.',
       },
       {
         number: '02',
-        title: 'PyTorch Transformer & Metrics',
+        title: 'Admin & Election Lifecycle',
+        imageUrl: '/images/Selected_Works/Quorum/02_quorum_dashboard.png?v=3',
+        imageClassName: 'object-cover object-center',
         placeholder:
-          'A clean visual of the training and evaluation output—such as a loss curve, attention visualization, or benchmark card highlighting BLEU and chrF scores and the subword tokenization pipeline.',
+          'Admin account management console with voter approval controls paired with a student portal preview displaying Active and Coming elections.',
       },
       {
         number: '03',
-        title: 'Beam-Search & Flask API',
+        title: 'Ballot Voting & Candidacy',
+        imageUrl: '/images/Selected_Works/Quorum/03_quorum_voting_and_apply.png?v=3',
+        imageClassName: 'object-cover object-center',
         placeholder:
-          'A terminal or API response preview (such as Postman, curl, or a clean JSON card) showing a live request to the Flask inference endpoint returning autoregressive beam-search decoded Cebuano–English output.',
+          'Interactive ballot casting form alongside the candidacy filing panel for students applying to open council positions.',
       },
     ],
   },
   'kawayan-collective': {
     eyebrow: 'Community & Artisan Commerce · MVC + Indexed MySQL',
     cardBadge: 'Full-Stack',
+    locked: true,
     cardDesc:
       'Full-stack digital storefront and artisan showcase built to highlight handcrafted Philippine bamboo products.',
     techLine: 'PHP · CodeIgniter · MySQL · JavaScript · AJAX · Bootstrap CSS · HTML5 · CSS3',
@@ -180,10 +192,10 @@ const WORKBENCH_META: Record<
 export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
   projects,
   onProjectChange,
-  onOpenCaseStudy,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(projects[0]?.id ?? 'ovalens');
   const [activeTabIdx, setActiveTabIdx] = useState<number>(0);
+  const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
 
   const activeProject = projects.find((p) => p.id === selectedId) ?? projects[0];
   if (!activeProject) return null;
@@ -192,100 +204,99 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
   const theme = PROJECT_THEMES[activeProject.id] ?? PROJECT_THEMES.ovalens;
   const activeTab = meta.showcaseTabs[activeTabIdx] ?? meta.showcaseTabs[0];
   const techItems = meta.techLine.split(' · ').filter(Boolean);
+  const allTabsHaveImages =
+    meta.showcaseTabs.length > 1 && meta.showcaseTabs.every((t) => Boolean(t.imageUrl));
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxOpen(false);
+      } else if (e.key === 'ArrowLeft') {
+        setActiveTabIdx(
+          (prev) => (prev - 1 + meta.showcaseTabs.length) % meta.showcaseTabs.length
+        );
+      } else if (e.key === 'ArrowRight') {
+        setActiveTabIdx((prev) => (prev + 1) % meta.showcaseTabs.length);
+      }
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lightboxOpen, meta.showcaseTabs.length]);
 
   const handleSelectProject = (id: string) => {
     setSelectedId(id);
     setActiveTabIdx(0);
+    setLightboxOpen(false);
     onProjectChange?.(id);
   };
 
-  return (
-    <div className="space-y-5 lg:space-y-6">
-      {/* 1. CLEAN HORIZONTAL SELECTOR: LOGO — NAME (CENTER) — CLASS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 lg:gap-4">
-        {projects.map((project) => {
-          const itemMeta = WORKBENCH_META[project.id] ?? WORKBENCH_META.ovalens;
-          const itemTheme = PROJECT_THEMES[project.id] ?? PROJECT_THEMES.ovalens;
-          const isSelected = project.id === activeProject.id;
+  const handlePrevTab = () => {
+    setActiveTabIdx(
+      (prev) => (prev - 1 + meta.showcaseTabs.length) % meta.showcaseTabs.length
+    );
+  };
 
-          return (
-            <button
-              key={project.id}
-              type="button"
-              onClick={() => handleSelectProject(project.id)}
-              aria-pressed={isSelected}
-              style={
-                isSelected
-                  ? {
-                      backgroundColor: itemTheme.softBg,
-                      borderColor: itemTheme.accent,
-                      boxShadow: `0 12px 26px -16px ${itemTheme.accent}88`,
-                    }
-                  : undefined
-              }
-              className={`group relative rounded-xl border px-3 sm:px-3.5 py-3.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all duration-300 ease-out min-w-0 ${
-                isSelected
-                  ? '-translate-y-0.5'
-                  : 'border-line bg-bg-primary/75 hover:-translate-y-0.5 hover:border-line-strong/35 hover:bg-bg-primary hover:shadow-md dark:hover:shadow-black/40'
-              }`}
+  const handleNextTab = () => {
+    setActiveTabIdx((prev) => (prev + 1) % meta.showcaseTabs.length);
+  };
+
+  const renderShowcase = (isMobileInline: boolean) => (
+    <div key={`${activeProject.id}-${isMobileInline ? 'm' : 'd'}`} className="project-stage-enter relative">
+      {meta.locked && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center p-3 sm:p-4 pointer-events-auto">
+          <div
+            className="max-w-sm w-full rounded-2xl border px-5 py-5 sm:px-6 sm:py-6 text-center backdrop-blur-md shadow-xl shadow-black/15 dark:shadow-black/50 space-y-3"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--bg-primary) 78%, transparent)',
+              borderColor: `${theme.accent}88`,
+            }}
+          >
+            <div
+              className="mx-auto w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border flex items-center justify-center shadow-sm"
+              style={{
+                backgroundColor: theme.softBg,
+                borderColor: `${theme.accent}88`,
+                color: theme.accentStrong,
+              }}
             >
-              {/* Left: Borderless Logo */}
-              {itemMeta.logoUrl ? (
-                <div className="w-[74px] sm:w-[82px] h-[30px] shrink-0 flex items-center justify-center transition-transform duration-300 ease-out group-hover:scale-105">
-                  <img
-                    src={itemMeta.logoUrl}
-                    alt={`${project.title} logo`}
-                    decoding="async"
-                    className="portrait-hq w-full h-full object-contain select-none"
-                  />
-                </div>
-              ) : (
-                <div
-                  className="w-[74px] sm:w-[82px] h-[30px] shrink-0 rounded-md flex items-center justify-center gap-1 font-mono text-[10px] transition-transform duration-300 ease-out group-hover:scale-105"
-                  style={{
-                    backgroundColor: itemTheme.softBg,
-                    color: itemTheme.accentStrong,
-                  }}
-                >
-                  <ImageIcon className="w-3 h-3 shrink-0 dark:brightness-125" aria-hidden="true" />
-                  <span className="dark:brightness-125 uppercase tracking-wider">Logo</span>
-                </div>
-              )}
+              <Lock className="w-5 h-5 dark:brightness-125" aria-hidden="true" />
+            </div>
 
-              {/* Center: Project Name */}
-              <h3 className="flex-1 text-center font-display text-xs sm:text-[14px] font-semibold tracking-[-0.02em] text-ink-primary whitespace-nowrap truncate">
-                {project.title}
-              </h3>
-
-              {/* Right: Minimal Class / Category */}
-              <span
-                className="font-mono text-[10px] font-medium tracking-wide px-2 py-0.5 rounded-full shrink-0 transition-colors duration-200 whitespace-nowrap"
-                style={
-                  isSelected
-                    ? {
-                        backgroundColor: itemTheme.softBg,
-                        color: itemTheme.accentStrong,
-                      }
-                    : undefined
-                }
+            <div className="space-y-1">
+              <div
+                className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] dark:brightness-125"
+                style={{ color: theme.accentStrong }}
               >
-                <span className={isSelected ? 'dark:text-zinc-100' : 'text-ink-muted'}>
-                  {itemMeta.cardBadge}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                Locked · Not Yet Unlocked
+              </div>
+              <h4 className="font-display text-lg font-semibold tracking-[-0.02em] text-ink-primary">
+                {activeProject.title}
+              </h4>
+              <p className="font-display text-xs sm:text-[13px] leading-relaxed text-ink-secondary">
+                Codebase and screenshots are still being gathered. Check back soon to unlock this project showcase.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
-      {/* 2. OPEN-CANVAS DETAILS & DYNAMIC SHOWCASE (NO OUTER BOX) */}
       <div
-        key={activeProject.id}
-        className="project-stage-enter grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center"
+        className={`grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center transition-all duration-300 ${
+          meta.locked
+            ? 'blur-[7px] opacity-55 select-none pointer-events-none scale-[0.99]'
+            : ''
+        }`}
+        aria-hidden={meta.locked || undefined}
       >
-        {/* LEFT COLUMN: DESCRIPTION, TECH STACK, DYNAMIC COMPONENT BUTTONS */}
-        <div className="lg:col-span-6 flex flex-col gap-3 min-w-0">
-          <div className="space-y-2.5">
+        {/* DETAILS COLUMN: BELOW IMAGE ON MOBILE, LEFT ON DESKTOP */}
+        <div className="order-2 lg:order-1 lg:col-span-6 flex flex-col gap-3 min-w-0">
+          <div className="space-y-2.5 text-left">
             {meta.eyebrow && (
               <div
                 className="font-mono text-[11px] font-medium tracking-wide dark:brightness-125"
@@ -306,8 +317,8 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
             </p>
           </div>
 
-          {/* Borderless Tech Stack Icons & Labels (single-line friendly) */}
-          <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-1.5">
+          {/* Borderless Tech Stack Icons & Labels (compact centered wrap on mobile, single-line on desktop) */}
+          <div className="flex flex-wrap justify-center lg:justify-start items-center gap-x-3.5 gap-y-2 lg:gap-x-3 lg:gap-y-1.5">
             {techItems.map((tech) => {
               const iconKey = TECH_ICON_BY_NAME.get(tech.toLowerCase());
               return (
@@ -328,146 +339,481 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
             })}
           </div>
 
-          {/* Dynamic Auto-Sized Component Buttons */}
-          <div className="pt-2 border-t border-line/70 space-y-2.5">
-            <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
-              Components
-            </div>
-
-            <div
-              role="tablist"
-              aria-label={`${activeProject.title} showcase views`}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-2"
-            >
-              {meta.showcaseTabs.map((tab, idx) => {
-                const active = activeTabIdx === idx;
-                const tabId = `workbench-tab-${activeProject.id}-${tab.number}`;
-                const panelId = `workbench-panel-${activeProject.id}-${tab.number}`;
-
-                return (
-                  <button
-                    key={tab.number}
-                    id={tabId}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    aria-controls={panelId}
-                    onClick={() => setActiveTabIdx(idx)}
-                    style={
-                      active
-                        ? {
-                            backgroundColor: theme.accentStrong,
-                            borderColor: theme.accentStrong,
-                            color: '#ffffff',
-                            boxShadow: `0 8px 18px -10px ${theme.accent}aa`,
-                          }
-                        : undefined
-                    }
-                    className={`w-full inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all duration-200 cursor-pointer min-w-0 ${
-                      active
-                        ? '-translate-y-0.5'
-                        : 'border-line bg-bg-primary/80 text-ink-secondary hover:bg-bg-primary hover:text-ink-primary hover:border-line-strong/35'
-                    }`}
-                  >
-                    <span
-                      className={`font-mono text-[10px] font-semibold shrink-0 ${
-                        active ? 'text-white/85' : 'text-ink-muted'
-                      }`}
-                    >
-                      {tab.number}
-                    </span>
-                    <span className="font-display text-xs font-medium leading-tight truncate">
-                      {tab.title}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Theme-Complementary Case Study Action */}
-          {onOpenCaseStudy && (
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => onOpenCaseStudy(activeProject)}
-                style={{
-                  borderColor: theme.accent,
-                  backgroundColor: theme.softBg,
-                  color: theme.accentStrong,
-                }}
-                className="group/cta w-fit inline-flex items-center gap-2 px-4 py-2 rounded-full border font-display text-xs font-semibold tracking-[-0.01em] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
-              >
-                <span className="dark:text-zinc-100">Read Case Study</span>
-                <ArrowUpRight className="w-3.5 h-3.5 dark:text-zinc-100 transition-transform duration-200 ease-out group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5" />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* RIGHT COLUMN: STABLE FIXED-RATIO 16:9 VISUAL STAGE */}
-        <div
-          key={`${activeProject.id}-${activeTab.number}`}
-          id={`workbench-panel-${activeProject.id}-${activeTab.number}`}
-          role="tabpanel"
-          aria-labelledby={`workbench-tab-${activeProject.id}-${activeTab.number}`}
-          className="project-stage-enter lg:col-span-6 min-w-0"
-        >
-          {activeTab.imageUrl ? (
-            <div
-              className="w-full aspect-[16/9] rounded-2xl border bg-bg-primary/85 overflow-hidden shadow-lg shadow-black/10 dark:shadow-black/45"
-              style={{ borderColor: theme.accent }}
-            >
-              <img
-                src={activeTab.imageUrl}
-                alt={`${activeProject.title} — ${activeTab.title}`}
-                decoding="async"
-                className={`portrait-hq w-full h-full ${activeTab.imageClassName ?? 'object-cover object-center'} block`}
-              />
-            </div>
-          ) : (
-            <div
-              className="w-full aspect-[16/9] rounded-2xl border border-dashed bg-bg-primary/65 flex flex-col items-center justify-center text-center px-6 sm:px-10 py-6 gap-3.5 shadow-sm transition-colors duration-200 overflow-hidden"
-              style={{
-                borderColor: theme.accent,
-                backgroundImage:
-                  'linear-gradient(to right, var(--border-hairline) 1px, transparent 1px), linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px)',
-                backgroundSize: '28px 28px',
-              }}
-            >
-              <div
-                className="w-12 h-12 rounded-xl border flex items-center justify-center shrink-0"
-                style={{
-                  backgroundColor: theme.softBg,
-                  borderColor: theme.accent,
-                  color: theme.accentStrong,
-                }}
-              >
-                <ImageIcon className="w-5 h-5 dark:brightness-125" aria-hidden="true" />
+          {/* Dynamic Component Buttons (Desktop only — mobile uses image label + thumbnail filmstrip) */}
+          {!isMobileInline && (
+            <div className="pt-2 border-t border-line/70 space-y-2.5">
+              <div className="font-mono text-[10px] font-medium uppercase tracking-widest text-ink-muted">
+                Components
               </div>
 
-              <div className="space-y-2 max-w-lg">
+              <div
+                role="tablist"
+                aria-label={`${activeProject.title} showcase views`}
+                className="grid grid-cols-2 gap-2"
+              >
+                {meta.showcaseTabs.map((tab, idx) => {
+                  const active = activeTabIdx === idx;
+                  const tabId = `workbench-tab-${activeProject.id}-${tab.number}-d`;
+                  const panelId = `workbench-panel-${activeProject.id}-${tab.number}-d`;
+
+                  return (
+                    <button
+                      key={tab.number}
+                      id={tabId}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      aria-controls={panelId}
+                      onClick={() => setActiveTabIdx(idx)}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: theme.accentStrong,
+                              borderColor: theme.accentStrong,
+                              color: '#ffffff',
+                              boxShadow: `0 8px 18px -10px ${theme.accent}aa`,
+                            }
+                          : undefined
+                      }
+                      className={`w-full inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all duration-200 cursor-pointer min-w-0 ${
+                        active
+                          ? '-translate-y-0.5'
+                          : 'border-line bg-bg-primary/80 text-ink-secondary hover:bg-bg-primary hover:text-ink-primary hover:border-line-strong/35'
+                      }`}
+                    >
+                      <span
+                        className={`font-mono text-[10px] font-semibold shrink-0 ${
+                          active ? 'text-white/85' : 'text-ink-muted'
+                        }`}
+                      >
+                        {tab.number}
+                      </span>
+                      <span className="font-display text-xs font-medium leading-tight truncate">
+                        {tab.title}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Locked Case Study Button */}
+          <div className="pt-1">
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Case study layout is being finalized"
+              style={{
+                borderColor: `${theme.accent}66`,
+                backgroundColor: theme.softBg,
+                color: theme.accentStrong,
+              }}
+              className="w-full sm:w-fit justify-center inline-flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded-full border font-display text-xs font-semibold tracking-[-0.01em] opacity-65 cursor-not-allowed select-none"
+            >
+              <Lock className="w-3.5 h-3.5 dark:text-zinc-200 shrink-0" />
+              <span className="dark:text-zinc-200">Read Case Study</span>
+            </button>
+          </div>
+        </div>
+
+        {/* VISUAL STAGE COLUMN: FIRST ON MOBILE, RIGHT ON DESKTOP */}
+        <div className="order-1 lg:order-2 lg:col-span-6 min-w-0 space-y-2.5">
+          <div
+            key={`${activeProject.id}-${activeTab.number}-${isMobileInline ? 'm' : 'd'}`}
+            id={`workbench-panel-${activeProject.id}-${activeTab.number}-${isMobileInline ? 'm' : 'd'}`}
+            role="tabpanel"
+            aria-labelledby={isMobileInline ? undefined : `workbench-tab-${activeProject.id}-${activeTab.number}-d`}
+            className="project-stage-enter"
+          >
+            {activeTab.imageUrl ? (
+              <div
+                className="group/stage relative w-full aspect-[16/9] rounded-2xl border bg-bg-primary/85 overflow-hidden shadow-lg shadow-black/10 dark:shadow-black/45"
+                style={{ borderColor: theme.accent }}
+              >
+                <img
+                  src={activeTab.imageUrl}
+                  alt={`${activeProject.title} — ${activeTab.title}`}
+                  decoding="async"
+                  className={`portrait-hq w-full h-full ${activeTab.imageClassName ?? 'object-cover object-center'} block`}
+                />
+
+                {allTabsHaveImages && (
+                  <>
+                    {/* Subtle bottom scrim for clean component label legibility on mobile */}
+                    <div
+                      className="lg:hidden pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/70 via-black/30 to-transparent"
+                      aria-hidden="true"
+                    />
+                    <span className="lg:hidden pointer-events-none absolute bottom-2 left-2.5 right-11 z-10 truncate font-display text-[11px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] select-none">
+                      {activeTab.title}
+                    </span>
+
+                    <span className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-black/50 text-white font-mono text-[10px] font-medium backdrop-blur-xs select-none">
+                      {activeTab.number} / 0{meta.showcaseTabs.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handlePrevTab}
+                      aria-label="Previous component preview"
+                      className="absolute left-1.5 sm:left-2.5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-black/35 hover:bg-black/70 text-white backdrop-blur-xs flex items-center justify-center opacity-85 lg:opacity-0 lg:group-hover/stage:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextTab}
+                      aria-label="Next component preview"
+                      className="absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-black/35 hover:bg-black/70 text-white backdrop-blur-xs flex items-center justify-center opacity-85 lg:opacity-0 lg:group-hover/stage:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    </button>
+                  </>
+                )}
+
+                {/* Fullscreen / Expand Preview Button (Both Mobile & Web) */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxOpen(true);
+                  }}
+                  aria-label={`Expand ${activeProject.title} — ${activeTab.title} fullscreen`}
+                  title="Expand image"
+                  className="absolute bottom-2 right-2 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-black/50 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div
+                className="w-full aspect-[16/9] rounded-2xl border border-dashed bg-bg-primary/65 flex flex-col items-center justify-center text-center px-6 sm:px-10 py-6 gap-3.5 shadow-sm transition-colors duration-200 overflow-hidden"
+                style={{
+                  borderColor: theme.accent,
+                  backgroundImage:
+                    'linear-gradient(to right, var(--border-hairline) 1px, transparent 1px), linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px)',
+                  backgroundSize: '28px 28px',
+                }}
+              >
                 <div
-                  className="inline-block font-mono text-[10px] font-semibold uppercase tracking-widest px-2.5 py-0.5 rounded-full border"
+                  className="w-12 h-12 rounded-xl border flex items-center justify-center shrink-0"
                   style={{
                     backgroundColor: theme.softBg,
                     borderColor: theme.accent,
                     color: theme.accentStrong,
                   }}
                 >
-                  <span className="dark:brightness-125">Photo Placeholder</span>
+                  <ImageIcon className="w-5 h-5 dark:brightness-125" aria-hidden="true" />
                 </div>
-                <h4 className="font-sans text-base sm:text-lg font-semibold tracking-tight text-ink-primary">
-                  {activeTab.number} · {activeTab.title}
-                </h4>
-                <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                  {activeTab.placeholder}
-                </p>
+
+                <div className="space-y-2 max-w-lg">
+                  <div
+                    className="inline-block font-mono text-[10px] font-semibold uppercase tracking-widest px-2.5 py-0.5 rounded-full border"
+                    style={{
+                      backgroundColor: theme.softBg,
+                      borderColor: theme.accent,
+                      color: theme.accentStrong,
+                    }}
+                  >
+                    <span className="dark:brightness-125">Photo Placeholder</span>
+                  </div>
+                  <h4 className="font-sans text-base sm:text-lg font-semibold tracking-tight text-ink-primary">
+                    {activeTab.number} · {activeTab.title}
+                  </h4>
+                  <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                    {activeTab.placeholder}
+                  </p>
+                </div>
               </div>
+            )}
+          </div>
+
+          {/* Interactive Thumbnail Filmstrip */}
+          {allTabsHaveImages && (
+            <div
+              aria-label={`${activeProject.title} component image previews`}
+              className={`grid gap-2 ${meta.showcaseTabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}
+            >
+              {meta.showcaseTabs.map((tab, idx) => {
+                const isActive = activeTabIdx === idx;
+                return (
+                  <button
+                    key={tab.number}
+                    type="button"
+                    onClick={() => setActiveTabIdx(idx)}
+                    aria-label={`Preview ${tab.number} ${tab.title}`}
+                    aria-pressed={isActive}
+                    style={
+                      isActive
+                        ? {
+                            borderColor: theme.accent,
+                            boxShadow: `0 0 0 1px ${theme.accent}`,
+                          }
+                        : undefined
+                    }
+                    className={`group/thumb relative h-[50px] sm:h-[58px] rounded-xl overflow-hidden border bg-bg-primary/80 transition-all duration-200 cursor-pointer ${
+                      isActive
+                        ? 'opacity-100 -translate-y-0.5 shadow-sm'
+                        : 'border-line opacity-60 hover:opacity-100 hover:-translate-y-0.5'
+                    }`}
+                  >
+                    <img
+                      src={tab.imageUrl}
+                      alt={`${activeProject.title} ${tab.title} thumbnail`}
+                      loading="lazy"
+                      decoding="async"
+                      className={`w-full h-full ${tab.imageClassName ?? 'object-cover object-center'} block transition-transform duration-300 group-hover/thumb:scale-105`}
+                    />
+                    <span
+                      className={`absolute bottom-1 left-1 px-1.5 py-0.5 rounded font-mono text-[9px] font-semibold leading-none ${
+                        isActive ? 'text-white' : 'bg-black/60 text-white/90'
+                      }`}
+                      style={isActive ? { backgroundColor: theme.accentStrong } : undefined}
+                    >
+                      {tab.number}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4 lg:space-y-6">
+      {/* 1A. MOBILE COMPACT SELECTOR ROW: ACTIVE = LOGO + FULL NAME BELOW, INACTIVE = FULL NAME */}
+      <div className="flex lg:hidden items-stretch gap-2" role="tablist" aria-label="Selected projects">
+        {projects.map((project) => {
+          const itemMeta = WORKBENCH_META[project.id] ?? WORKBENCH_META.ovalens;
+          const itemTheme = PROJECT_THEMES[project.id] ?? PROJECT_THEMES.ovalens;
+          const isSelected = project.id === activeProject.id;
+
+          return (
+            <button
+              key={project.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => handleSelectProject(project.id)}
+              style={
+                isSelected
+                  ? {
+                      backgroundColor: itemTheme.softBg,
+                      borderColor: itemTheme.accent,
+                      boxShadow: `0 8px 20px -12px ${itemTheme.accent}99`,
+                    }
+                  : undefined
+              }
+              className={`rounded-xl border px-2 py-2 flex items-center justify-center cursor-pointer transition-all duration-300 ease-out min-w-0 ${
+                isSelected
+                  ? 'flex-[1.35] flex-col gap-1'
+                  : 'flex-1 border-line bg-bg-primary/65 opacity-80 hover:opacity-100'
+              }`}
+            >
+              {isSelected ? (
+                <>
+                  {itemMeta.logoUrl ? (
+                    <img
+                      src={itemMeta.logoUrl}
+                      alt={`${project.title} logo`}
+                      decoding="async"
+                      className="h-5 w-auto max-w-[68px] shrink-0 object-contain select-none"
+                    />
+                  ) : (
+                    <Lock
+                      className="w-4 h-4 shrink-0 dark:text-zinc-100"
+                      style={{ color: itemTheme.accentStrong }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="font-display text-[11px] font-semibold leading-tight text-ink-primary text-center whitespace-normal break-words">
+                    {project.title}
+                  </span>
+                </>
+              ) : (
+                <span className="inline-flex flex-col items-center justify-center gap-0.5 text-center">
+                  {itemMeta.locked && (
+                    <Lock className="w-3 h-3 shrink-0 text-ink-muted" aria-hidden="true" />
+                  )}
+                  <span className="font-display text-[11px] font-medium leading-tight text-ink-secondary whitespace-normal break-words">
+                    {project.title}
+                  </span>
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 1B. MOBILE SHOWCASE: IMAGE + LABEL + FILMSTRIP -> INFO -> ONE-LINER STACK -> LOCKED CASE STUDY */}
+      <div className="lg:hidden">
+        {renderShowcase(true)}
+      </div>
+
+      {/* 2A. DESKTOP HORIZONTAL 3-COL SELECTOR */}
+      <div className="hidden lg:grid lg:grid-cols-3 gap-4">
+        {projects.map((project) => {
+          const itemMeta = WORKBENCH_META[project.id] ?? WORKBENCH_META.ovalens;
+          const itemTheme = PROJECT_THEMES[project.id] ?? PROJECT_THEMES.ovalens;
+          const isSelected = project.id === activeProject.id;
+
+          return (
+            <button
+              key={project.id}
+              type="button"
+              onClick={() => handleSelectProject(project.id)}
+              aria-pressed={isSelected}
+              style={
+                isSelected
+                  ? {
+                      backgroundColor: itemTheme.softBg,
+                      borderColor: itemTheme.accent,
+                      boxShadow: `0 12px 26px -16px ${itemTheme.accent}88`,
+                    }
+                  : undefined
+              }
+              className={`group relative w-full rounded-xl border px-3.5 py-3.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all duration-300 ease-out min-w-0 ${
+                isSelected
+                  ? '-translate-y-0.5'
+                  : 'border-line bg-bg-primary/75 hover:-translate-y-0.5 hover:border-line-strong/35 hover:bg-bg-primary hover:shadow-md dark:hover:shadow-black/40'
+              }`}
+            >
+              {/* Left: Borderless Logo */}
+              {itemMeta.logoUrl ? (
+                <div className="w-[82px] h-[30px] shrink-0 flex items-center justify-center transition-transform duration-300 ease-out group-hover:scale-105">
+                  <img
+                    src={itemMeta.logoUrl}
+                    alt={`${project.title} logo`}
+                    decoding="async"
+                    className="portrait-hq w-full h-full object-contain select-none"
+                  />
+                </div>
+              ) : (
+                <div
+                  className="w-[82px] h-[30px] shrink-0 rounded-md flex items-center justify-center gap-1 font-mono text-[10px] transition-transform duration-300 ease-out group-hover:scale-105"
+                  style={{
+                    backgroundColor: itemTheme.softBg,
+                    color: itemTheme.accentStrong,
+                  }}
+                >
+                  <ImageIcon className="w-3 h-3 shrink-0 dark:brightness-125" aria-hidden="true" />
+                  <span className="dark:brightness-125 uppercase tracking-wider">Logo</span>
+                </div>
+              )}
+
+              {/* Center: Project Name */}
+              <h3 className="flex-1 text-center font-display text-[14px] font-semibold tracking-[-0.02em] text-ink-primary whitespace-nowrap truncate">
+                {project.title}
+              </h3>
+
+              {/* Right: Minimal Class / Category */}
+              <span
+                className="inline-flex items-center gap-1 font-mono text-[10px] font-medium tracking-wide px-2 py-0.5 rounded-full shrink-0 transition-colors duration-200 whitespace-nowrap"
+                style={
+                  isSelected
+                    ? {
+                        backgroundColor: itemTheme.softBg,
+                        color: itemTheme.accentStrong,
+                      }
+                    : undefined
+                }
+              >
+                {itemMeta.locked && (
+                  <Lock
+                    className={`w-2.5 h-2.5 shrink-0 ${isSelected ? 'dark:text-zinc-100' : 'text-ink-muted'}`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className={isSelected ? 'dark:text-zinc-100' : 'text-ink-muted'}>
+                  {itemMeta.locked ? 'Locked' : itemMeta.cardBadge}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 2B. DESKTOP OPEN-CANVAS DETAILS & DYNAMIC SHOWCASE */}
+      <div className="hidden lg:block">
+        {renderShowcase(false)}
+      </div>
+
+      {/* 3. FULLSCREEN IMAGE LIGHTBOX (PORTALED TO BODY SO PARENT TRANSFORMS NEVER TRAP FIXED POSITION) */}
+      {lightboxOpen && activeTab.imageUrl && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${activeProject.title} — ${activeTab.title} fullscreen view`}
+            onClick={() => setLightboxOpen(false)}
+            className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6 gap-4"
+          >
+            {/* Top info row */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-5xl flex items-center justify-between gap-3 text-white"
+            >
+              <div className="min-w-0">
+                <div className="font-mono text-[10px] uppercase tracking-widest text-white/65">
+                  {activeProject.title}
+                </div>
+                <div className="font-display text-sm sm:text-base font-semibold truncate">
+                  {activeTab.title}
+                </div>
+              </div>
+              <span className="font-mono text-xs text-white/80 shrink-0">
+                {activeTab.number} / 0{meta.showcaseTabs.length}
+              </span>
+            </div>
+
+            {/* Expanded image with prev/next arrows */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-5xl flex items-center justify-center"
+            >
+              <img
+                src={activeTab.imageUrl}
+                alt={`${activeProject.title} — ${activeTab.title}`}
+                className="max-w-full max-h-[68vh] sm:max-h-[72vh] w-auto h-auto object-contain rounded-xl shadow-2xl"
+              />
+              {allTabsHaveImages && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrevTab}
+                    aria-label="Previous image"
+                    className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/55 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextTab}
+                    aria-label="Next image"
+                    className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/55 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Back to Selected Works button */}
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-zinc-900 hover:bg-zinc-200 font-display text-xs sm:text-sm font-semibold shadow-lg transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Selected Works</span>
+            </button>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

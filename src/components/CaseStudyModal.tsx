@@ -122,7 +122,7 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({
               <a
                 href={project.githubUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-3.5 py-2 bg-cta-bg hover:bg-cta-hover text-cta-text font-mono text-xs transition-colors"
               >
                 <GitHubMark className="w-3.5 h-3.5" />

@@ -19,6 +19,8 @@ export type TechIconKey =
   | 'php'
   | 'codeigniter'
   | 'java'
+  | 'javaswing'
+  | 'jdbc'
   | 'kotlin'
   | 'cpp'
   | 'fastapi'
@@ -76,6 +78,8 @@ const TECH_ICON_COLORS: Record<TechIconKey, string> = {
   php: '#777BB4',
   codeigniter: '#EF4444',
   java: '#F97316',
+  javaswing: '#2563EB',
+  jdbc: '#0EA5E9',
   kotlin: '#7F52FF',
   cpp: '#00599C',
   fastapi: '#059669',
@@ -255,6 +259,25 @@ export const TechIcon: React.FC<TechIconProps> = ({
           <path d="M6.5 11H16V14.5C16 16.7 14.2 18.5 12 18.5H10.5C8.3 18.5 6.5 16.7 6.5 14.5V11Z" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" />
           <path d="M16 12H17.8C18.9 12 19.8 12.9 19.8 14C19.8 15.1 18.9 16 17.8 16H16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           <path d="M5.5 20.5H17.5" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
+        </svg>
+      );
+    case 'javaswing':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" strokeWidth="1.65" />
+          <path d="M3 8.8H21" stroke="currentColor" strokeWidth="1.55" />
+          <circle cx="6.2" cy="6.4" r="0.9" fill="currentColor" />
+          <circle cx="9.1" cy="6.4" r="0.9" fill="currentColor" />
+          <path d="M9 8.8V20M9 14.2H21" stroke="currentColor" strokeWidth="1.45" />
+        </svg>
+      );
+    case 'jdbc':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <ellipse cx="12" cy="5.5" rx="6.5" ry="2.6" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M5.5 5.5V10.5C5.5 11.9 8.4 13.1 12 13.1C15.6 13.1 18.5 11.9 18.5 10.5V5.5" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M5.5 10.5V15.5C5.5 16.9 8.4 18.1 12 18.1C15.6 18.1 18.5 16.9 18.5 15.5V10.5" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M9 21H15M12 18.1V21" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
         </svg>
       );
     case 'kotlin':

@@ -53,7 +53,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ open, onClose }) => {
             <a
               href={PROFILE.resumePdfUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-line bg-bg-primary hover:bg-bg-subtle text-ink-primary font-mono text-xs transition-colors"
             >
               Open PDF
