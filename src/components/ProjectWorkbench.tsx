@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight, Image as ImageIcon, Lock, Maximize2 } from 'lucide-react';
 import { ProjectItem, TECH_STACK } from '../data/portfolioData';
 import { TechIcon, TechIconKey } from './TechIcon';
+import { useImagePreloader } from '../hooks/useImagePreloader';
 
 const TECH_ICON_BY_NAME = new Map<string, TechIconKey>([
   ...TECH_STACK.map((item): [string, TechIconKey] => [item.name.toLowerCase(), item.icon]),
@@ -12,6 +13,7 @@ const TECH_ICON_BY_NAME = new Map<string, TechIconKey>([
 
 interface ProjectWorkbenchProps {
   projects: ProjectItem[];
+  selectedProjectId?: string;
   onProjectChange?: (projectId: string) => void;
   onOpenCaseStudy?: (project: ProjectItem) => void;
 }
@@ -189,13 +191,30 @@ const WORKBENCH_META: Record<
   },
 };
 
+const ALL_PROJECT_MEDIA_URLS = Object.values(WORKBENCH_META).flatMap((m) => [
+  ...(m.logoUrl ? [m.logoUrl] : []),
+  ...m.showcaseTabs.map((t) => t.imageUrl ?? '').filter(Boolean),
+]);
+
 export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
   projects,
+  selectedProjectId,
   onProjectChange,
 }) => {
-  const [selectedId, setSelectedId] = useState<string>(projects[0]?.id ?? 'ovalens');
+  const [internalSelectedId, setInternalSelectedId] = useState<string>(
+    projects[0]?.id ?? 'ovalens'
+  );
   const [activeTabIdx, setActiveTabIdx] = useState<number>(0);
   const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
+
+  const selectedId = selectedProjectId ?? internalSelectedId;
+
+  useImagePreloader(ALL_PROJECT_MEDIA_URLS);
+
+  useEffect(() => {
+    setActiveTabIdx(0);
+    setLightboxOpen(false);
+  }, [selectedId]);
 
   const activeProject = projects.find((p) => p.id === selectedId) ?? projects[0];
   if (!activeProject) return null;
@@ -230,10 +249,30 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
   }, [lightboxOpen, meta.showcaseTabs.length]);
 
   const handleSelectProject = (id: string) => {
-    setSelectedId(id);
+    setInternalSelectedId(id);
     setActiveTabIdx(0);
     setLightboxOpen(false);
     onProjectChange?.(id);
+  };
+
+  const handleProjectTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      handleSelectProject(projects[(idx + 1) % projects.length].id);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      handleSelectProject(projects[(idx - 1 + projects.length) % projects.length].id);
+    }
+  };
+
+  const handleComponentTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveTabIdx((idx + 1) % meta.showcaseTabs.length);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveTabIdx((idx - 1 + meta.showcaseTabs.length) % meta.showcaseTabs.length);
+    }
   };
 
   const handlePrevTab = () => {
@@ -287,7 +326,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
       )}
 
       <div
-        className={`grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center transition-all duration-300 ${
+        className={`grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center transition-[transform,opacity] duration-200 ease-out ${
           meta.locked
             ? 'blur-[7px] opacity-55 select-none pointer-events-none scale-[0.99]'
             : ''
@@ -364,6 +403,8 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                       role="tab"
                       aria-selected={active}
                       aria-controls={panelId}
+                      tabIndex={active ? 0 : -1}
+                      onKeyDown={(e) => handleComponentTabKeyDown(e, idx)}
                       onClick={() => setActiveTabIdx(idx)}
                       style={
                         active
@@ -375,7 +416,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                             }
                           : undefined
                       }
-                      className={`w-full inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-all duration-200 cursor-pointer min-w-0 ${
+                      className={`w-full min-h-[44px] inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-left transition-[transform,opacity,background-color,border-color] duration-150 ease-out active:scale-[0.98] cursor-pointer min-w-0 ${
                         active
                           ? '-translate-y-0.5'
                           : 'border-line bg-bg-primary/80 text-ink-secondary hover:bg-bg-primary hover:text-ink-primary hover:border-line-strong/35'
@@ -421,53 +462,64 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
         {/* VISUAL STAGE COLUMN: FIRST ON MOBILE, RIGHT ON DESKTOP */}
         <div className="order-1 lg:order-2 lg:col-span-6 min-w-0 space-y-2.5">
           <div
-            key={`${activeProject.id}-${activeTab.number}-${isMobileInline ? 'm' : 'd'}`}
             id={`workbench-panel-${activeProject.id}-${activeTab.number}-${isMobileInline ? 'm' : 'd'}`}
             role="tabpanel"
             aria-labelledby={isMobileInline ? undefined : `workbench-tab-${activeProject.id}-${activeTab.number}-d`}
-            className="project-stage-enter"
           >
             {activeTab.imageUrl ? (
               <div
                 className="group/stage relative w-full aspect-[16/9] rounded-2xl border bg-bg-primary/85 overflow-hidden shadow-lg shadow-black/10 dark:shadow-black/45"
                 style={{ borderColor: theme.accent }}
               >
-                <img
-                  src={activeTab.imageUrl}
-                  alt={`${activeProject.title} — ${activeTab.title}`}
-                  decoding="async"
-                  className={`portrait-hq w-full h-full ${activeTab.imageClassName ?? 'object-cover object-center'} block`}
-                />
+                {meta.showcaseTabs.map((tab, i) => {
+                  if (!tab.imageUrl) return null;
+                  const isCurrent = i === activeTabIdx;
+                  return (
+                    <img
+                      key={tab.imageUrl}
+                      src={tab.imageUrl}
+                      alt={`${activeProject.title} — ${tab.title}`}
+                      width={1920}
+                      height={1080}
+                      loading={i === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      aria-hidden={!isCurrent}
+                      className={`portrait-hq absolute inset-0 w-full h-full ${tab.imageClassName ?? 'object-cover object-center'} block transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+                        isCurrent ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
+                      }`}
+                    />
+                  );
+                })}
 
                 {allTabsHaveImages && (
                   <>
                     {/* Subtle bottom scrim for clean component label legibility on mobile */}
                     <div
-                      className="lg:hidden pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/70 via-black/30 to-transparent"
+                      className="lg:hidden pointer-events-none absolute inset-x-0 bottom-0 h-12 z-[2] bg-gradient-to-t from-black/70 via-black/30 to-transparent"
                       aria-hidden="true"
                     />
                     <span className="lg:hidden pointer-events-none absolute bottom-2 left-2.5 right-11 z-10 truncate font-display text-[11px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] select-none">
                       {activeTab.title}
                     </span>
 
-                    <span className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-black/50 text-white font-mono text-[10px] font-medium backdrop-blur-xs select-none">
+                    <span className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-black/55 text-white font-mono text-[10px] font-medium backdrop-blur-xs select-none">
                       {activeTab.number} / 0{meta.showcaseTabs.length}
                     </span>
                     <button
                       type="button"
                       onClick={handlePrevTab}
                       aria-label="Previous component preview"
-                      className="absolute left-1.5 sm:left-2.5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-black/35 hover:bg-black/70 text-white backdrop-blur-xs flex items-center justify-center opacity-85 lg:opacity-0 lg:group-hover/stage:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                      className="absolute left-1.5 sm:left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-xs flex items-center justify-center opacity-85 lg:opacity-0 lg:group-hover/stage:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,transform] duration-150 ease-out active:scale-[0.95] cursor-pointer"
                     >
-                      <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <ChevronLeft className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={handleNextTab}
                       aria-label="Next component preview"
-                      className="absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-black/35 hover:bg-black/70 text-white backdrop-blur-xs flex items-center justify-center opacity-85 lg:opacity-0 lg:group-hover/stage:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+                      className="absolute right-1.5 sm:right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-xs flex items-center justify-center opacity-85 lg:opacity-0 lg:group-hover/stage:opacity-100 focus-visible:opacity-100 transition-[opacity,background-color,transform] duration-150 ease-out active:scale-[0.95] cursor-pointer"
                     >
-                      <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <ChevronRight className="w-4 h-4" />
                     </button>
                   </>
                 )}
@@ -481,7 +533,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                   }}
                   aria-label={`Expand ${activeProject.title} — ${activeTab.title} fullscreen`}
                   title="Expand image"
-                  className="absolute bottom-2 right-2 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-black/50 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+                  className="absolute bottom-2 right-2 z-20 w-8 h-8 rounded-lg bg-black/55 hover:bg-black/80 text-white backdrop-blur-xs flex items-center justify-center transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.95] cursor-pointer"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
                 </button>
@@ -552,18 +604,20 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                           }
                         : undefined
                     }
-                    className={`group/thumb relative h-[50px] sm:h-[58px] rounded-xl overflow-hidden border bg-bg-primary/80 transition-all duration-200 cursor-pointer ${
+                    className={`group/thumb relative h-[50px] sm:h-[58px] rounded-xl overflow-hidden border bg-bg-primary/80 transition-[transform,opacity,background-color,border-color] duration-150 ease-out active:scale-[0.98] cursor-pointer ${
                       isActive
                         ? 'opacity-100 -translate-y-0.5 shadow-sm'
-                        : 'border-line opacity-60 hover:opacity-100 hover:-translate-y-0.5'
+                        : 'border-line opacity-65 hover:opacity-100 hover:-translate-y-0.5'
                     }`}
                   >
                     <img
                       src={tab.imageUrl}
                       alt={`${activeProject.title} ${tab.title} thumbnail`}
+                      width={320}
+                      height={180}
                       loading="lazy"
                       decoding="async"
-                      className={`w-full h-full ${tab.imageClassName ?? 'object-cover object-center'} block transition-transform duration-300 group-hover/thumb:scale-105`}
+                      className={`w-full h-full ${tab.imageClassName ?? 'object-cover object-center'} block transition-transform duration-200 ease-out group-hover/thumb:scale-105`}
                     />
                     <span
                       className={`absolute bottom-1 left-1 px-1.5 py-0.5 rounded font-mono text-[9px] font-semibold leading-none ${
@@ -587,7 +641,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
     <div className="space-y-4 lg:space-y-6">
       {/* 1A. MOBILE COMPACT SELECTOR ROW: ACTIVE = LOGO + FULL NAME BELOW, INACTIVE = FULL NAME */}
       <div className="flex lg:hidden items-stretch gap-2" role="tablist" aria-label="Selected projects">
-        {projects.map((project) => {
+        {projects.map((project, idx) => {
           const itemMeta = WORKBENCH_META[project.id] ?? WORKBENCH_META.ovalens;
           const itemTheme = PROJECT_THEMES[project.id] ?? PROJECT_THEMES.ovalens;
           const isSelected = project.id === activeProject.id;
@@ -598,6 +652,8 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
               type="button"
               role="tab"
               aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              onKeyDown={(e) => handleProjectTabKeyDown(e, idx)}
               onClick={() => handleSelectProject(project.id)}
               style={
                 isSelected
@@ -608,7 +664,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                     }
                   : undefined
               }
-              className={`rounded-xl border px-2 py-2 flex items-center justify-center cursor-pointer transition-all duration-300 ease-out min-w-0 ${
+              className={`min-h-[44px] rounded-xl border px-2 py-2 flex items-center justify-center cursor-pointer transition-[transform,opacity,background-color,border-color] duration-150 ease-out active:scale-[0.98] min-w-0 ${
                 isSelected
                   ? 'flex-[1.35] flex-col gap-1'
                   : 'flex-1 border-line bg-bg-primary/65 opacity-80 hover:opacity-100'
@@ -655,8 +711,8 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
       </div>
 
       {/* 2A. DESKTOP HORIZONTAL 3-COL SELECTOR */}
-      <div className="hidden lg:grid lg:grid-cols-3 gap-4">
-        {projects.map((project) => {
+      <div className="hidden lg:grid lg:grid-cols-3 gap-4" role="tablist" aria-label="Selected projects">
+        {projects.map((project, idx) => {
           const itemMeta = WORKBENCH_META[project.id] ?? WORKBENCH_META.ovalens;
           const itemTheme = PROJECT_THEMES[project.id] ?? PROJECT_THEMES.ovalens;
           const isSelected = project.id === activeProject.id;
@@ -665,8 +721,11 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
             <button
               key={project.id}
               type="button"
+              role="tab"
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              onKeyDown={(e) => handleProjectTabKeyDown(e, idx)}
               onClick={() => handleSelectProject(project.id)}
-              aria-pressed={isSelected}
               style={
                 isSelected
                   ? {
@@ -676,7 +735,7 @@ export const ProjectWorkbench: React.FC<ProjectWorkbenchProps> = ({
                     }
                   : undefined
               }
-              className={`group relative w-full rounded-xl border px-3.5 py-3.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all duration-300 ease-out min-w-0 ${
+              className={`group relative w-full min-h-[58px] rounded-xl border px-3.5 py-3.5 flex items-center justify-between gap-2.5 cursor-pointer transition-[transform,opacity,background-color,border-color] duration-150 ease-out active:scale-[0.98] min-w-0 ${
                 isSelected
                   ? '-translate-y-0.5'
                   : 'border-line bg-bg-primary/75 hover:-translate-y-0.5 hover:border-line-strong/35 hover:bg-bg-primary hover:shadow-md dark:hover:shadow-black/40'

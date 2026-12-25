@@ -203,51 +203,51 @@ export const PROJECTS: ProjectItem[] = [
       'SYSTEM ARCHITECTURE DIAGRAM',
     ],
     techStack: [
-      { name: 'Python [Placeholder]', icon: 'python', isPlaceholder: true },
-      { name: 'YOLOv8 [Placeholder]', icon: 'yolov8', isPlaceholder: true },
-      { name: 'OpenCV [Placeholder]', icon: 'opencv', isPlaceholder: true },
-      { name: 'Expo / React [Placeholder]', icon: 'expo', isPlaceholder: true },
+      { name: 'Python', icon: 'python' },
+      { name: 'YOLOv8', icon: 'yolov8' },
+      { name: 'OpenCV', icon: 'opencv' },
+      { name: 'Expo / React Native', icon: 'expo' },
     ],
-    githubUrl: 'https://github.com/',
-    githubLabel: 'GitHub Repo [Placeholder]',
+    githubUrl: 'https://github.com/Nathingcaf',
+    githubLabel: 'GitHub Profile',
     caseStudy: {
       problem:
-        '[Placeholder — Problem Statement] Describe the real-world domain challenge behind OvaLens, existing manual bottlenecks, and why an applied software/AI solution was needed.',
+        'Manual duck-egg candling in local hatcheries is slow, tiring, and prone to human misclassification.',
       constraints: [
-        '[Placeholder] Constraint 01 — e.g., accuracy, field lighting, or mobile usability target',
-        '[Placeholder] Constraint 02 — e.g., inference speed or low-bandwidth requirement',
-        '[Placeholder] Constraint 03 — e.g., data privacy or deployment environment',
+        'Consistent accuracy under controlled dark-chamber LED illumination',
+        'Sub-100ms offline-first edge inference without cloud dependency',
+        'Simple hardware controls suitable for daily hatchery operations',
       ],
       architectureNodes: [
         {
           stage: 'STAGE 01 // INPUT',
-          title: '[Placeholder] Capture Layer',
-          spec: 'Image / client input specification',
+          title: 'Capture Layer',
+          spec: 'LED candling chamber & camera feed',
         },
         {
           stage: 'STAGE 02 // AI ENGINE',
-          title: '[Placeholder] Vision / ML Pipeline',
-          spec: 'PyTorch / YOLOv8 / OpenCV processing',
+          title: 'Vision / ML Pipeline',
+          spec: 'ONNX-quantized YOLOv8 classification model',
         },
         {
           stage: 'STAGE 03 // BACKEND',
-          title: '[Placeholder] API & Persistence',
-          spec: 'Application server & database schema',
+          title: 'API & Persistence',
+          spec: 'FastAPI local service & batch telemetry logs',
         },
         {
           stage: 'STAGE 04 // CLIENT UI',
-          title: '[Placeholder] User Interface',
-          spec: 'Actionable results & reporting view',
+          title: 'Edge & Analytics UI',
+          spec: 'Real-time sorting counts & hatchery dashboard',
         },
       ],
       architectureSummary:
-        '[Placeholder — Architecture Overview] Summarize how data flows from user capture through model inference, API validation, and database storage.',
+        'ESP32 conveyor hardware coordinates illumination and egg movement while the edge app captures frames, runs quantized YOLO inference, and records batch telemetry offline.',
       tradeoffs: [
         {
-          decision: '[Placeholder] Key Technical Decision 01',
-          alternative: 'Alternative approach considered',
+          decision: 'Offline-first ONNX edge inference',
+          alternative: 'Cloud-hosted inference API',
           rationale:
-            'Explain why you selected this architecture, model, or framework to balance speed, maintainability, and real-world reliability.',
+            'Eliminates internet dependency and network latency inside rural hatcheries while keeping sorting throughput fast and reliable.',
         },
       ],
       outcomes: [
@@ -367,39 +367,39 @@ export const PROJECTS: ProjectItem[] = [
     isPlaceholderContent: true,
     imageSlots: ['KAWAYAN COLLECTIVE // LANDING & PLATFORM UI', 'DASHBOARD / CATALOG VIEW'],
     techStack: [
-      { name: 'Frontend [Placeholder]', icon: 'javascript', isPlaceholder: true },
-      { name: 'Backend [Placeholder]', icon: 'php', isPlaceholder: true },
-      { name: 'Database [Placeholder]', icon: 'mysql', isPlaceholder: true },
+      { name: 'JavaScript', icon: 'javascript' },
+      { name: 'PHP', icon: 'php' },
+      { name: 'MySQL', icon: 'mysql' },
     ],
-    githubUrl: 'https://github.com/',
-    githubLabel: 'GitHub Repo [Placeholder]',
+    githubUrl: 'https://github.com/Nathingcaf',
+    githubLabel: 'GitHub Profile',
     caseStudy: {
       problem:
-        '[Placeholder — Problem Statement] Describe the digital presence, content management, or operational need behind Kawayan Collective.',
+        'Local bamboo artisans needed a clean digital catalog and storefront to showcase handcrafted goods online.',
       constraints: [
-        '[Placeholder] Responsive layout across mobile and desktop devices',
-        '[Placeholder] Clean data modeling and maintainable backend structure',
+        'Responsive layout across mobile and desktop devices',
+        'Clean data modeling and maintainable MVC backend structure',
       ],
       architectureNodes: [
         {
           stage: 'STAGE 01 // FRONTEND',
-          title: '[Placeholder] Web Interface',
-          spec: 'Responsive UI & interactive views',
+          title: 'Web Interface',
+          spec: 'Responsive catalog & product showcase',
         },
         {
           stage: 'STAGE 02 // BACKEND & DB',
-          title: '[Placeholder] Application Server',
-          spec: 'Server routing, auth & SQL persistence',
+          title: 'Application Server',
+          spec: 'CodeIgniter MVC routing & indexed MySQL storage',
         },
       ],
       architectureSummary:
-        '[Placeholder — Architecture Overview] Explain how the frontend communicates with backend controllers and relational storage.',
+        'Frontend views communicate with CodeIgniter controllers and indexed MySQL catalog tables for fast browsing and inventory management.',
       tradeoffs: [
         {
-          decision: '[Placeholder] Stack & Deployment Choice',
-          alternative: 'Alternative platform',
+          decision: 'CodeIgniter MVC + MySQL',
+          alternative: 'Heavy SPA framework + headless CMS',
           rationale:
-            'Summarize why the chosen stack best fit the project timeline and maintainability goals.',
+            'Lightweight deployment and straightforward relational queries kept the platform maintainable for community contributors.',
         },
       ],
       outcomes: [
@@ -443,14 +443,14 @@ export const EXPERIENCE: ExperienceItem[] = [
       'SYSTEM ARCHITECTURE / TEAM SNAPSHOT [IMAGE PLACEHOLDER 02]',
     ],
     techStack: [
-      { name: 'Python [Placeholder]', icon: 'python', isPlaceholder: true },
-      { name: 'PyTorch / YOLOv8 [Placeholder]', icon: 'yolov8', isPlaceholder: true },
-      { name: 'OpenCV [Placeholder]', icon: 'opencv', isPlaceholder: true },
-      { name: 'Full-Stack Web/Mobile [Placeholder]', icon: 'react', isPlaceholder: true },
-      { name: 'Docker [Placeholder]', icon: 'docker', isPlaceholder: true },
+      { name: 'Python', icon: 'python' },
+      { name: 'YOLOv8', icon: 'yolov8' },
+      { name: 'OpenCV', icon: 'opencv' },
+      { name: 'React Native', icon: 'react' },
+      { name: 'Docker', icon: 'docker' },
     ],
-    githubUrl: 'https://github.com/',
-    githubLabel: 'GitHub Repo [Placeholder]',
+    githubUrl: 'https://github.com/Nathingcaf',
+    githubLabel: 'GitHub Profile',
     isPlaceholder: true,
   },
   {

@@ -8,8 +8,8 @@
   --bg-surface: #fafafa;
   --bg-surface-subtle: #f4f4f5;
   --text-primary: #09090b;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
+  --text-secondary: #3f3f46;
+  --text-muted: #52525b;
   --border-hairline: #e4e4e7;
   --border-strong: #09090b;
   --cta-bg: #09090b;
@@ -23,8 +23,8 @@
   --bg-surface: #121215;
   --bg-surface-subtle: #18181b;
   --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-secondary: #b4b4bd;
+  --text-muted: #9494a0;
   --border-hairline: #27272a;
   --border-strong: #fafafa;
   --cta-bg: #fafafa;
@@ -69,6 +69,19 @@
     background-color: var(--text-primary);
     color: var(--bg-primary);
   }
+
+  :where(a, button, input, textarea, [tabindex]):focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bg-primary), 0 0 0 4px #34d399;
+  }
+}
+
+/* Temporarily suppresses transitions during theme swaps for instant 60fps switches */
+.no-transitions,
+.no-transitions *,
+.no-transitions *::before,
+.no-transitions *::after {
+  transition: none !important;
 }
 
 @utility portrait-hq {
@@ -136,11 +149,25 @@
   }
 
   .project-stage-enter {
-    animation: project-stage-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: project-stage-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .nav-view-enter {
     animation: nav-view-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
     will-change: transform, opacity;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

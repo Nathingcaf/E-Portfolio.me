@@ -91,57 +91,6 @@ const SURFACE_STACK = SURFACE_STACK_NAMES.map((name) =>
   TECH_STACK.find((item) => item.name.toLowerCase() === name.toLowerCase())
 ).filter((item): item is (typeof TECH_STACK)[number] => Boolean(item));
 
-const TypewriterStatus: React.FC<{ text: string }> = ({ text }) => {
-  const [displayed, setDisplayed] = useState(text);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setDisplayed(text);
-      return;
-    }
-
-    let charIdx = 0;
-    let deleting = false;
-    let timer: number;
-
-    const tick = () => {
-      if (!deleting) {
-        charIdx += 1;
-        setDisplayed(text.slice(0, charIdx));
-        if (charIdx >= text.length) {
-          deleting = true;
-          timer = window.setTimeout(tick, 1800);
-          return;
-        }
-        timer = window.setTimeout(tick, 42);
-      } else {
-        charIdx -= 1;
-        setDisplayed(text.slice(0, charIdx));
-        if (charIdx <= 0) {
-          deleting = false;
-          timer = window.setTimeout(tick, 420);
-          return;
-        }
-        timer = window.setTimeout(tick, 22);
-      }
-    };
-
-    setDisplayed('');
-    timer = window.setTimeout(tick, 260);
-    return () => window.clearTimeout(timer);
-  }, [text]);
-
-  return (
-    <span className="font-mono text-[10px] sm:text-[11px] leading-snug tracking-wider uppercase text-ink-secondary">
-      {displayed}
-      <span
-        className="inline-block w-[1.5px] h-[0.95em] ml-1 align-middle bg-ink-primary/80 animate-pulse"
-        aria-hidden="true"
-      />
-    </span>
-  );
-};
-
 export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
@@ -265,7 +214,12 @@ export default function App() {
     }
   };
 
-  const scrollToProjectsOnHome = () => scrollToHomeSection('projects');
+  const scrollToProjectsOnHome = (projectId?: string) => {
+    if (projectId) {
+      setSelectedProjectId(projectId);
+    }
+    scrollToHomeSection('projects');
+  };
 
   useEffect(() => {
     document.title = `${PROFILE.name} — Software Developer Portfolio`;
@@ -278,12 +232,38 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#09090b' : '#ffffff');
+    }
     try {
       window.localStorage.setItem('portfolio-theme', isDark ? 'dark' : 'light');
     } catch {
       // Ignore storage access errors in restricted/private contexts
     }
   }, [isDark]);
+
+  const toggleTheme = () => {
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => void;
+    };
+    if (
+      typeof doc.startViewTransition === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      doc.startViewTransition(() => setIsDark((prev) => !prev));
+      return;
+    }
+
+    const root = document.documentElement;
+    root.classList.add('no-transitions');
+    setIsDark((prev) => !prev);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove('no-transitions');
+      });
+    });
+  };
 
   useEffect(() => {
     const updateActiveSection = () => {
@@ -523,8 +503,8 @@ export default function App() {
           <div className="shrink-0 justify-self-end flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setIsDark((prev) => !prev)}
-              className="w-9 h-9 shrink-0 hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-colors cursor-pointer"
+              onClick={toggleTheme}
+              className="w-11 h-11 md:w-9 md:h-9 shrink-0 rounded-lg hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-[background-color,transform] duration-150 ease-out active:scale-[0.96] cursor-pointer"
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDark ? 'Light mode' : 'Dark mode'}
             >
@@ -538,12 +518,12 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
-              className="md:hidden w-9 h-9 shrink-0 rounded-lg hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-all duration-200 active:scale-90 cursor-pointer"
+              className="md:hidden w-11 h-11 shrink-0 rounded-lg hover:bg-bg-surface text-ink-primary flex items-center justify-center transition-[background-color,transform] duration-150 ease-out active:scale-[0.95] cursor-pointer"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileNavOpen}
             >
               <span
-                className={`inline-flex transition-transform duration-250 ease-out ${
+                className={`inline-flex transition-transform duration-200 ease-out ${
                   mobileNavOpen ? 'rotate-90' : 'rotate-0'
                 }`}
               >
@@ -561,7 +541,7 @@ export default function App() {
         <nav
           aria-label="Mobile Navigation"
           aria-hidden={!mobileNavOpen}
-          className={`md:hidden absolute top-full left-0 right-0 z-40 border-b border-line bg-bg-primary/95 backdrop-blur-md shadow-xl shadow-black/20 dark:shadow-black/50 px-4 sm:px-6 py-3 space-y-1 origin-top transition-all duration-250 ease-out ${
+          className={`md:hidden absolute top-full left-0 right-0 z-40 border-b border-line bg-bg-primary/95 backdrop-blur-md shadow-xl shadow-black/20 dark:shadow-black/50 px-4 sm:px-6 py-3 space-y-1 origin-top transition-[opacity,transform] duration-200 ease-out ${
             mobileNavOpen
               ? 'opacity-100 translate-y-0 pointer-events-auto'
               : 'opacity-0 -translate-y-2 pointer-events-none'
@@ -576,7 +556,7 @@ export default function App() {
                 tabIndex={mobileNavOpen ? 0 : -1}
                 onClick={() => openView(link.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center justify-between py-2.5 text-sm border-b border-line/70 last:border-b-0 transition-colors cursor-pointer ${
+                className={`w-full min-h-[44px] flex items-center justify-between py-2.5 text-sm border-b border-line/70 last:border-b-0 transition-colors cursor-pointer ${
                   isActive
                     ? 'text-ink-primary font-medium'
                     : 'text-ink-secondary hover:text-ink-primary'
@@ -610,17 +590,21 @@ export default function App() {
       />
 
       <main key={activeView} className="nav-view-enter">
-        {/* 2. HERO (MAIN SCROLLABLE PAGE ONLY) */}
+        {/* 2. HERO (MAIN SCROLLABLE PAGE ONLY — EXACT svh VIEWPORT LOCK) */}
         {activeView === 'home' && (
-        <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-20 sm:py-14 lg:py-16 md:min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line overflow-hidden">
-          <div className="max-w-[1080px] w-full mx-auto flex flex-col md:flex-row items-center justify-center gap-7 sm:gap-9 md:gap-12 lg:gap-16">
+        <section
+          style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+          className="relative px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 lg:pt-10 min-h-[calc(100svh-64px)] flex flex-col justify-between overflow-hidden"
+        >
+          <div className="hidden md:block" aria-hidden="true" />
+          <div className="max-w-[1080px] w-full mx-auto flex flex-col md:flex-row items-center justify-center gap-5 sm:gap-8 md:gap-12 lg:gap-16 my-auto">
             {/* Portrait First in DOM (Top on Phone, Left on Tablet/Web) */}
             <aside
               aria-label="Olsen Nathaniel Cafino Portrait"
               className="shrink-0 flex justify-center"
             >
               <div
-                className="hero-portrait-enter relative w-[clamp(220px,60vw,280px)] sm:w-[300px] md:w-[310px] lg:w-[360px] aspect-[4/5] overflow-hidden"
+                className="hero-portrait-enter relative flex items-end justify-center overflow-hidden"
                 style={{
                   WebkitMaskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
                   maskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
@@ -629,26 +613,30 @@ export default function App() {
                 <img
                   src={PROFILE.portraitUrl}
                   alt="Olsen Nathaniel Cafino — Software Developer"
+                  width={360}
+                  height={450}
                   decoding="async"
                   fetchPriority="high"
-                  className="portrait-hq relative z-10 h-full w-full object-contain object-bottom select-none"
+                  className="portrait-hq relative z-10 h-[clamp(220px,34svh,300px)] sm:h-[375px] md:h-[388px] lg:h-[450px] w-auto object-contain object-bottom select-none"
                 />
               </div>
             </aside>
 
             {/* Info Below on Phone, Right on Tablet/Web */}
-            <div className="hero-content-enter flex flex-col items-center text-center md:items-start md:text-left space-y-5 sm:space-y-6 min-w-0">
-              {/* Rounded Status Pill with Continuous Typewriter Loop */}
-              <div className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-line bg-bg-surface/80 max-w-full min-h-[30px]">
-                <TypewriterStatus text={PROFILE.status} />
+            <div className="hero-content-enter flex flex-col items-center text-center md:items-start md:text-left space-y-3.5 sm:space-y-5 min-w-0">
+              {/* Locked-Height Status Pill (zero layout shift or awkward wrap on mobile) */}
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-full border border-line bg-bg-surface/80 max-w-full min-h-[32px]">
+                <span className="font-mono text-[10px] sm:text-[11px] leading-tight tracking-wider uppercase text-ink-secondary">
+                  {PROFILE.status}
+                </span>
               </div>
 
-              <h1 className="text-[clamp(1.85rem,6.6vw,2.75rem)] md:text-[clamp(2.15rem,3.6vw,3.3rem)] font-bold tracking-[-0.04em] leading-[1.06] text-ink-primary md:whitespace-nowrap">
+              <h1 className="text-[clamp(1.75rem,6.4vw,2.75rem)] md:text-[clamp(2.15rem,3.6vw,3.3rem)] font-bold tracking-[-0.04em] leading-[1.06] text-ink-primary md:whitespace-nowrap">
                 {PROFILE.name}
               </h1>
 
               {/* Concise Engineering Overview */}
-              <p className="text-[15px] sm:text-[17px] text-ink-secondary leading-[1.6] max-w-[500px]">
+              <p className="text-[14px] sm:text-[17px] text-ink-secondary leading-[1.58] max-w-[500px]">
                 {PROFILE.overview}
               </p>
 
@@ -656,8 +644,8 @@ export default function App() {
               <div className="pt-1 w-full sm:w-auto flex flex-wrap items-center justify-center md:justify-start gap-3">
                 <button
                   type="button"
-                  onClick={scrollToProjectsOnHome}
-                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
+                  onClick={() => scrollToProjectsOnHome()}
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-cta-bg hover:bg-cta-hover text-cta-text text-sm font-semibold transition-[transform,background-color] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.98] whitespace-nowrap cursor-pointer"
                 >
                   View Projects
                 </button>
@@ -665,7 +653,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => scrollToHomeSection('contact')}
-                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-bg-primary/60 hover:bg-bg-surface border border-line text-ink-primary text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
+                  className="flex-1 sm:flex-initial justify-center inline-flex items-center h-11 px-6 rounded-xl bg-bg-primary/60 hover:bg-bg-surface border border-line text-ink-primary text-sm font-medium transition-[transform,background-color,border-color] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.98] whitespace-nowrap cursor-pointer"
                 >
                   Get in Touch
                 </button>
@@ -674,26 +662,27 @@ export default function App() {
           </div>
 
           {/* Centered Circular Scroll-Down Indicator */}
-          <button
-            type="button"
-            onClick={scrollToProjectsOnHome}
-            aria-label="Scroll to Projects section"
-            className="inline-flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-line-strong/30 bg-bg-primary hover:bg-bg-subtle text-ink-primary shadow-md hover:shadow-lg transition-all duration-200 hover:translate-y-1 absolute bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2 cursor-pointer"
-          >
-            <ArrowDown className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} />
-          </button>
+          <div className="pt-3 flex justify-center">
+            <button
+              type="button"
+              onClick={() => scrollToProjectsOnHome()}
+              aria-label="Scroll to Projects section"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-line-strong/30 bg-bg-primary hover:bg-bg-subtle text-ink-primary shadow-md hover:shadow-lg transition-[transform,background-color,border-color] duration-150 ease-out hover:translate-y-0.5 active:scale-[0.96] cursor-pointer"
+            >
+              <ArrowDown className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} />
+            </button>
+          </div>
         </section>
         )}
 
-        {/* 3. FEATURED PROJECTS WORKBENCH (HOME SCROLL + INDEPENDENT MODULE PAGE) */}
+        {/* 3. FEATURED PROJECTS WORKBENCH (SEAMLESS TOP-DOWN GRADIENT BLEND) */}
         {(activeView === 'home' || activeView === 'projects') && (
         <section
           id="projects"
           style={{
-            backgroundColor: (PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).sectionBg,
-            backgroundImage: `radial-gradient(ellipse 65% 55% at 15% 15%, ${(PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).glowBg}, transparent 70%)`,
+            backgroundImage: `linear-gradient(180deg, var(--bg-primary) 0%, ${(PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).sectionBg} 18%, ${(PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).sectionBg} 82%, var(--bg-primary) 100%), radial-gradient(ellipse 65% 55% at 15% 15%, ${(PROJECT_THEMES[selectedProjectId] ?? PROJECT_THEMES.ovalens).glowBg}, transparent 70%)`,
           }}
-          className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line scroll-mt-16 transition-colors duration-300"
+          className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 min-h-[calc(100svh-4rem)] flex flex-col justify-center border-b border-line/60 scroll-mt-16 transition-[background-color,border-color] duration-200"
         >
           <div className="max-w-[1200px] w-full mx-auto space-y-4 sm:space-y-5">
             <div className="space-y-1.5 text-center lg:text-left">
@@ -707,6 +696,7 @@ export default function App() {
 
             <ProjectWorkbench
               projects={PROJECTS}
+              selectedProjectId={selectedProjectId}
               onProjectChange={setSelectedProjectId}
               onOpenCaseStudy={setSelectedCaseStudy}
             />
@@ -742,12 +732,31 @@ export default function App() {
               </span>
             </div>
 
+            {/* Interactive Focus Area Links (jump directly to matching project tab) */}
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+              {[
+                { label: 'Applied AI & Computer Vision', projectId: 'ovalens' },
+                { label: 'Desktop & Election Systems', projectId: 'quorum' },
+                { label: 'IoT & Hardware Integration', projectId: 'ovalens' },
+              ].map((focus) => (
+                <button
+                  key={focus.label}
+                  type="button"
+                  onClick={() => scrollToProjectsOnHome(focus.projectId)}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/8 hover:bg-emerald-500/16 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-300 transition-[transform,background-color,border-color] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                >
+                  <span>{focus.label}</span>
+                  <ArrowUpRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+
             {/* Featured Tech Stacks */}
             <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 max-w-3xl mx-auto">
               {SURFACE_STACK.map((item) => (
                 <div
                   key={item.id}
-                  className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-line bg-bg-primary/80 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-default select-none"
+                  className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-line bg-bg-primary/80 transition-[transform,border-color] duration-150 ease-out hover:-translate-y-0.5 cursor-default select-none"
                 >
                   <span className="inline-flex shrink-0 transition-transform duration-200 group-hover:scale-110">
                     <TechIcon icon={item.icon} colored className="w-4 h-4 shrink-0" />
@@ -764,7 +773,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openView('about')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-cta-bg hover:bg-cta-hover text-cta-text font-display text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-cta-bg hover:bg-cta-hover text-cta-text font-display text-xs sm:text-sm font-semibold transition-[transform,background-color] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
               >
                 <span>More to me</span>
                 <ArrowUpRight className="w-4 h-4" />
@@ -829,7 +838,7 @@ export default function App() {
                 ].map((phase) => (
                   <div
                     key={phase.num}
-                    className="rounded-xl border border-line bg-bg-primary/80 p-5 space-y-2.5 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md dark:hover:shadow-black/40"
+                    className="rounded-xl border border-line bg-bg-primary/80 p-5 space-y-2.5 transition-[transform,border-color] duration-150 ease-out hover:-translate-y-0.5"
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-bg-subtle text-ink-secondary">
@@ -875,7 +884,7 @@ export default function App() {
                           <div
                             key={item.id}
                             title={item.name}
-                            className="group min-h-[44px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-bg-primary transition-all duration-200 ease-out hover:-translate-y-1 hover:scale-[1.03] hover:shadow-md dark:hover:shadow-black/40 cursor-default select-none min-w-0"
+                            className="group min-h-[44px] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line bg-bg-primary transition-[transform,border-color] duration-150 ease-out hover:-translate-y-0.5 cursor-default select-none min-w-0"
                           >
                             <span className="inline-flex shrink-0 transition-transform duration-200 ease-out group-hover:scale-115 group-hover:-rotate-6">
                               <TechIcon icon={item.icon} colored className="w-3.5 h-3.5 shrink-0" />
@@ -1026,6 +1035,7 @@ export default function App() {
                   {formSubmitted && (
                     <div
                       role="status"
+                      aria-live="polite"
                       className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-sans text-xs sm:text-[13px]"
                     >
                       <Check className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -1197,7 +1207,7 @@ export default function App() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-mono text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-mono text-xs font-semibold transition-[transform,background-color,opacity] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                   >
                     <span>{isSubmitting ? 'Sending...' : 'Send Message'}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />

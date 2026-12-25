@@ -10,6 +10,7 @@ import {
   Rows3,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
+import { useImagePreloader } from '../hooks/useImagePreloader';
 
 type ExperienceTabId = 'events' | 'honors' | 'certificates';
 type EventsLayoutMode = 'bento' | 'list';
@@ -234,11 +235,13 @@ const EventMediaFrame: React.FC<{
             aria-hidden={!isActive}
             className={`${
               variant === 'list' ? 'absolute inset-0' : i === 0 ? 'relative' : 'absolute inset-0'
-            } w-full h-full ${img.className ?? 'object-cover object-center'} block transition-all duration-400 ease-in-out motion-reduce:transition-none ${
+            } w-full h-full ${img.className ?? 'object-cover object-center'} block transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
               isActive
                 ? 'opacity-100 z-[1] group-hover:scale-[1.03]'
                 : 'opacity-0 z-0 pointer-events-none'
             }`}
+            width={1280}
+            height={720}
           />
         );
       })}
@@ -249,7 +252,7 @@ const EventMediaFrame: React.FC<{
             type="button"
             onClick={goPrev}
             aria-label="Previous photo"
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-xs flex items-center justify-center transition-[opacity,background-color,transform] duration-150 ease-out active:scale-[0.95] cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -257,7 +260,7 @@ const EventMediaFrame: React.FC<{
             type="button"
             onClick={goNext}
             aria-label="Next photo"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-xs flex items-center justify-center transition-all cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-black/55 hover:bg-black/75 text-white backdrop-blur-xs flex items-center justify-center transition-[opacity,background-color,transform] duration-150 ease-out active:scale-[0.95] cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -271,8 +274,8 @@ const EventMediaFrame: React.FC<{
                   setIdx(i);
                 }}
                 aria-label={`View photo ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  i === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/80'
+                className={`h-2 rounded-full transition-[width,background-color,opacity] duration-150 ease-out cursor-pointer ${
+                  i === idx ? 'w-5 bg-white' : 'w-2 bg-white/55 hover:bg-white/85'
                 }`}
               />
             ))}
@@ -290,6 +293,7 @@ interface ExperienceSectionProps {
 }
 
 const CERTIFICATES_COUNT = 0;
+const ALL_EVENT_IMAGE_URLS = FIELD_EVENTS.flatMap((ev) => ev.images.map((img) => img.url));
 
 export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
   previewOnly = false,
@@ -299,6 +303,18 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
   const [activeTab, setActiveTab] = useState<ExperienceTabId>('events');
   const [layoutMode, setLayoutMode] = useState<EventsLayoutMode>('bento');
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
+
+  useImagePreloader(ALL_EVENT_IMAGE_URLS);
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveTab(TABS[(idx + 1) % TABS.length].id);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveTab(TABS[(idx - 1 + TABS.length) % TABS.length].id);
+    }
+  };
 
   const visibleEvents = previewOnly ? FIELD_EVENTS.slice(0, 2) : FIELD_EVENTS;
   const effectiveTab: ExperienceTabId = previewOnly ? 'events' : activeTab;
@@ -383,7 +399,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
               <button
                 type="button"
                 onClick={onViewMore}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-full border border-emerald-500/45 bg-emerald-500/12 hover:bg-emerald-500/20 font-display text-xs sm:text-[13px] font-semibold text-emerald-700 dark:text-emerald-300 shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-full border border-emerald-500/45 bg-emerald-500/12 hover:bg-emerald-500/20 font-display text-xs sm:text-[13px] font-semibold text-emerald-700 dark:text-emerald-300 shadow-sm transition-[transform,opacity,background-color,border-color] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
               >
                 <span>View All Events, Honors &amp; Certificates</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -436,7 +452,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
             aria-label="Experience categories"
             className="flex flex-wrap justify-center sm:grid sm:grid-cols-3 gap-2 lg:gap-3"
           >
-            {TABS.map((tab) => {
+            {TABS.map((tab, idx) => {
               const active = activeTab === tab.id;
               return (
                 <button
@@ -444,8 +460,10 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  tabIndex={active ? 0 : -1}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative rounded-xl border px-3.5 sm:px-4 py-2.5 flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 ${
+                  className={`relative min-h-[44px] rounded-xl border px-3.5 sm:px-4 py-2.5 flex items-center justify-center gap-2 cursor-pointer transition-[transform,opacity,background-color,border-color] duration-150 ease-out active:scale-[0.98] ${
                     active
                       ? 'border-emerald-500/70 bg-emerald-500/10 text-ink-primary shadow-sm'
                       : 'border-line bg-bg-primary/65 opacity-80 hover:opacity-100 text-ink-secondary hover:bg-bg-primary hover:text-ink-primary hover:border-line-strong/30'
@@ -483,7 +501,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                   onMouseEnter={() => setHoveredEventId(ev.id)}
                   onFocus={() => setHoveredEventId(ev.id)}
                   style={getCardStyle(ev)}
-                  className="group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden flex flex-col transition-all duration-300 ease-out hover:-translate-y-0.5"
+                  className="group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden flex flex-col transition-[transform,opacity,background-color,border-color] duration-150 ease-out hover:-translate-y-0.5"
                 >
                   <EventMediaFrame images={ev.images} variant="grid" />
 
@@ -545,7 +563,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                   onMouseEnter={() => setHoveredEventId(ev.id)}
                   onFocus={() => setHoveredEventId(ev.id)}
                   style={getCardStyle(ev)}
-                  className="group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch transition-all duration-300 ease-out hover:-translate-y-0.5"
+                  className="group rounded-2xl border border-line bg-bg-primary/85 overflow-hidden grid grid-cols-1 md:grid-cols-12 items-stretch transition-[transform,opacity,background-color,border-color] duration-150 ease-out hover:-translate-y-0.5"
                 >
                   <EventMediaFrame images={ev.images} variant="list" />
 
@@ -618,7 +636,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({
                       style={{
                         backgroundImage: `radial-gradient(circle at 90% 10%, ${accentSoft}, transparent 60%), linear-gradient(155deg, ${accentSoft} 0%, transparent 55%)`,
                       }}
-                      className="rounded-2xl border border-line bg-bg-primary/85 p-6 sm:p-7 flex flex-col justify-between gap-5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl dark:hover:shadow-black/45"
+                      className="rounded-2xl border border-line bg-bg-primary/85 p-6 sm:p-7 flex flex-col justify-between gap-5 transition-[transform,opacity,background-color,border-color] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-xl dark:hover:shadow-black/45"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div

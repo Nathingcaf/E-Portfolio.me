@@ -151,7 +151,7 @@ export const CaseStudyModal: React.FC<CaseStudyModalProps> = ({
             </p>
             <div className="bg-bg-surface border border-line p-4 space-y-2">
               <div className="font-mono text-[11px] text-ink-muted uppercase">
-                KEY REQUIREMENTS [PLACEHOLDER]
+                KEY REQUIREMENTS
               </div>
               <ul className="space-y-2">
                 {project.caseStudy.constraints.map((constraint) => (
